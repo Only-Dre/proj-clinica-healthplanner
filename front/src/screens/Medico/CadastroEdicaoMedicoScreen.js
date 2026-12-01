@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import MedicoForm from '../../components/MedicoForm';
 import { irParaLogin, salvarMedico, sessaoExpirou } from '../../services/api';
 
@@ -15,7 +16,17 @@ const CadastroEdicaoMedicoScreen = ({ route, navigation }) => {
         ? { ...novoDadosMedico, id: medico.id }
         : novoDadosMedico;
 
-      return await salvarMedico(payload);
+      const salvo = await salvarMedico(payload);
+
+      // Sem isso o usuário ficava preso no formulário após salvar e, ao
+      // tocar de novo em "Concluir", criava um médico duplicado.
+      alerta(
+        'Sucesso!',
+        medico ? 'Médico atualizado com sucesso' : 'Médico cadastrado com sucesso',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+
+      return salvo;
     } catch (e) {
       if (sessaoExpirou(e)) {
         irParaLogin(navigation);

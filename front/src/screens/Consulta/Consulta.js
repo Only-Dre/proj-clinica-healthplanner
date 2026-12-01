@@ -2,13 +2,13 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Button,
   FlatList,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import {
   excluirConsultaMock,
   listarConsultasMock,
@@ -58,7 +58,7 @@ const Consulta = ({ navigation }) => {
   );
 
   const cancelarConsulta = (consulta) => {
-    Alert.alert('Cancelar consulta', 'Deseja cancelar esta consulta agendada?', [
+    alerta('Cancelar consulta', 'Deseja cancelar esta consulta agendada?', [
       { text: 'Voltar', style: 'cancel' },
       {
         text: 'Cancelar consulta',
@@ -69,7 +69,7 @@ const Consulta = ({ navigation }) => {
             await excluirConsultaMock(consulta.id);
             await carregarDados();
           } catch (falha) {
-            Alert.alert('Não foi possível cancelar', falha.message);
+            alerta('Não foi possível cancelar', falha.message);
           }
         },
       },

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
   ActivityIndicator,
-  Alert,
   Button,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
 
@@ -27,12 +27,14 @@ const LoginScreen = ({ navigation }) => {
 
       try {
         const temHardware = await LocalAuthentication.hasHardwareAsync();
+        if (!ativo) return;
         if (!temHardware) {
           setEstadoBiometria('Este aparelho não possui sensor biométrico.');
           return;
         }
 
         const biometriaCadastrada = await LocalAuthentication.isEnrolledAsync();
+        if (!ativo) return;
         if (!biometriaCadastrada) {
           setEstadoBiometria('Este aparelho não possui biometria cadastrada.');
           return;
@@ -63,7 +65,7 @@ const LoginScreen = ({ navigation }) => {
       await setItem('usuario', JSON.stringify(dados.usuario)); // { id, nome, perfil }
       navigation.replace('Menu');
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      alerta('Erro', e.message);
     } finally {
       setCarregando(false);
     }
@@ -84,7 +86,7 @@ const LoginScreen = ({ navigation }) => {
           resultado.error !== 'system_cancel' &&
           resultado.error !== 'app_cancel'
         ) {
-          Alert.alert('Biometria não concluída', 'Tente novamente ou entre com e-mail e senha.');
+          alerta('Biometria não concluída', 'Tente novamente ou entre com e-mail e senha.');
         }
         return;
       }
@@ -92,13 +94,13 @@ const LoginScreen = ({ navigation }) => {
       const token = await getItem('token');
       if (!token) {
         setEstadoBiometria(null);
-        Alert.alert('Sessão indisponível', 'Entre com e-mail e senha para iniciar uma nova sessão.');
+        alerta('Sessão indisponível', 'Entre com e-mail e senha para iniciar uma nova sessão.');
         return;
       }
 
       navigation.replace('Menu');
     } catch {
-      Alert.alert('Erro', 'Não foi possível desbloquear a sessão. Entre com e-mail e senha.');
+      alerta('Erro', 'Não foi possível desbloquear a sessão. Entre com e-mail e senha.');
     } finally {
       setCarregando(false);
     }

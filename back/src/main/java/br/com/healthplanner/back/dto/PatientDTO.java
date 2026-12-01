@@ -50,5 +50,13 @@ public class PatientDTO {
     public void setEmail(String email) {
         this.email = email;
     }
-    
+
+    public String getHistory() {
+        return history;
+    }
+
+    public void setHistory(String history) {
+        this.history = history;
+    }
+
 }

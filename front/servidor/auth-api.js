@@ -135,8 +135,8 @@ const servidor = http.createServer(async (req, res) => {
       return json(res, 400, { erro: 'Nome e especialidade são obrigatórios.' });
     }
     const novoMedico = {
-      id: proximoIdMedico++,
       ...corpo,
+      id: proximoIdMedico++, // depois do spread: o corpo não pode sobrescrever o id
     };
     MEDICOS.push(novoMedico);
     return json(res, 201, novoMedico);
@@ -151,11 +151,14 @@ const servidor = http.createServer(async (req, res) => {
     }
     const id = parseInt(matchMedicoEdit[1]);
     const corpo = await lerCorpo(req);
+    if (!corpo || !corpo.nome || !corpo.especialidade) {
+      return json(res, 400, { erro: 'Nome e especialidade são obrigatórios.' });
+    }
     const indice = MEDICOS.findIndex((m) => m.id === id);
     if (indice === -1) {
       return json(res, 404, { erro: 'Médico não encontrado.' });
     }
-    MEDICOS[indice] = { id, ...corpo };
+    MEDICOS[indice] = { ...corpo, id };
     return json(res, 200, MEDICOS[indice]);
   }
 
@@ -196,8 +199,8 @@ const servidor = http.createServer(async (req, res) => {
       return json(res, 400, { erro: 'Nome e CPF são obrigatórios.' });
     }
     const novoPaciente = {
-      id: proximoIdPaciente++,
       ...corpo,
+      id: proximoIdPaciente++, // depois do spread: o corpo não pode sobrescrever o id
     };
     PACIENTES.push(novoPaciente);
     return json(res, 201, novoPaciente);
@@ -212,11 +215,14 @@ const servidor = http.createServer(async (req, res) => {
     }
     const id = parseInt(matchPacienteEdit[1]);
     const corpo = await lerCorpo(req);
+    if (!corpo || !corpo.nome || !corpo.cpf) {
+      return json(res, 400, { erro: 'Nome e CPF são obrigatórios.' });
+    }
     const indice = PACIENTES.findIndex((p) => p.id === id);
     if (indice === -1) {
       return json(res, 404, { erro: 'Paciente não encontrado.' });
     }
-    PACIENTES[indice] = { id, ...corpo };
+    PACIENTES[indice] = { ...corpo, id };
     return json(res, 200, PACIENTES[indice]);
   }
 

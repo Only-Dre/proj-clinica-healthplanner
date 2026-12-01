@@ -2,7 +2,6 @@ import { Picker } from '@react-native-picker/picker';
 import { useCallback, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  Alert,
   Image,
   Linking,
   Platform,
@@ -12,8 +11,9 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
+import { alerta } from '../utils/alerta';
 import { buscarEnderecoPorCep } from '../services/cep';
 
 const especialidades = ['Cardiologia', 'Pediatria', 'Dermatologia', 'Ginecologia', 'Neurologia', 'Oftalmologia', 'Clínica Geral'];
@@ -103,7 +103,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
     try {
       const permissao = await ImagePicker.requestCameraPermissionsAsync();
       if (!permissao.granted) {
-        Alert.alert(
+        alerta(
           'Permissão de câmera necessária',
           permissao.canAskAgain
             ? 'Permita o acesso à câmera para fotografar o perfil do médico. A foto é opcional.'
@@ -131,7 +131,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
         setFormData((atual) => ({ ...atual, fotoUri }));
       }
     } catch {
-      Alert.alert('Erro ao abrir a câmera', 'Não foi possível capturar a foto. Você ainda pode concluir o cadastro sem ela.');
+      alerta('Erro ao abrir a câmera', 'Não foi possível capturar a foto. Você ainda pode concluir o cadastro sem ela.');
     }
   };
 
@@ -156,7 +156,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
 
   const handleSubmit = useCallback(async () => {
     if (!validate()) {
-      Alert.alert('Erro', 'Por favor, preencha todos os campos obrigatórios.');
+      alerta('Erro', 'Por favor, preencha todos os campos obrigatórios.');
       return;
     }
 
@@ -167,7 +167,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
         endereco: [formData.logradouro, formData.numero].filter(Boolean).join(', '),
       });
     } catch (e) {
-      Alert.alert('Não foi possível salvar', e.message);
+      alerta('Não foi possível salvar', e.message);
     } finally {
       setSalvando(false);
     }
