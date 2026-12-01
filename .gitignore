@@ -1,0 +1,13 @@
+# Segredos e credenciais em qualquer pasta do repositório.
+# (front/ e back/ têm .gitignore próprios para o restante.)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.key
+google-services.json
+GoogleService-Info.plist
