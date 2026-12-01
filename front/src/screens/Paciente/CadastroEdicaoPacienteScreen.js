@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import PacienteForm from '../../components/PacienteForm';
 import { irParaLogin, salvarPaciente, sessaoExpirou } from '../../services/api';
 
@@ -22,7 +23,7 @@ const CadastroEdicaoPacienteScreen = ({ route, navigation }) => {
       // Timeout (8s) e limpeza dele ficam em services/api.js
       const dados = await salvarPaciente(payload);
 
-      Alert.alert(
+      alerta(
         'Sucesso!',
         editando
           ? 'Paciente atualizado com sucesso'
@@ -34,12 +35,9 @@ const CadastroEdicaoPacienteScreen = ({ route, navigation }) => {
     } catch (e) {
       if (sessaoExpirou(e)) {
         irParaLogin(navigation);
-        throw e;
       }
-      // Mantido: a tela mostra o alerta de erro e relança.
-      // Se o PacienteForm também mostrar alerta, remova UM dos dois
-      // (me envie o PacienteForm que eu confirmo qual).
-      Alert.alert('Erro', e.message || 'Erro desconhecido ao salvar');
+      // O PacienteForm já exibe o alerta de erro; aqui só relançamos
+      // (antes o erro aparecia em dois alertas seguidos).
       throw e;
     } finally {
       setSalvando(false);

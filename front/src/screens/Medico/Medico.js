@@ -6,7 +6,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Button,
   Image,
   LayoutAnimation,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alerta } from "../../utils/alerta";
 import {
   excluirMedico as apiExcluirMedico,
   irParaLogin,
@@ -155,12 +155,12 @@ const Medico = ({ navigation }) => {
         irParaLogin(navigation);
         return;
       }
-      Alert.alert("Não foi possível excluir", e.message);
+      alerta("Não foi possível excluir", e.message);
     }
   };
 
   const confirmarExclusao = (medico) => {
-    Alert.alert("Excluir médico", `Deseja realmente excluir ${medico.nome}?`, [
+    alerta("Excluir médico", `Deseja realmente excluir ${medico.nome}?`, [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Excluir",
