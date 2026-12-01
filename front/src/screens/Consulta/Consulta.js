@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { alerta } from '../../utils/alerta';
 import {
   excluirConsultaMock,
@@ -89,7 +90,7 @@ const Consulta = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       {!!erro && (
         <View style={styles.erroBox}>
           <Text style={styles.erro}>{erro}</Text>
@@ -129,7 +130,7 @@ const Consulta = ({ navigation }) => {
           onPress={() => navigation.navigate('ConsultaForm')}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 

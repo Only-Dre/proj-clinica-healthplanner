@@ -16,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { alerta } from "../../utils/alerta";
 import {
   excluirMedico as apiExcluirMedico,
@@ -194,7 +195,7 @@ const Medico = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       {/* CAMPO PESQUISAR (Nao rolavel) */}
       <View style={styles.searchContainer}>
         <TextInput
@@ -241,7 +242,7 @@ const Medico = ({ navigation }) => {
           onPress={() => navigation.navigate("MedicoForm")}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -317,7 +318,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#ddd",
-    marginBottom: 25,
   },
 });
 

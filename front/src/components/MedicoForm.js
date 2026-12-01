@@ -4,8 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 import {
   Image,
   Linking,
-  Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { alerta } from '../utils/alerta';
 import { buscarEnderecoPorCep } from '../services/cep';
 
@@ -49,6 +48,7 @@ const ValidatedInput = ({ label, name, formData, errors, handleChange, ...props 
 );
 
 const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
+  const insets = useSafeAreaInsets();
   // Inicializa uma vez apenas
   const [formData, setFormData] = useState(() => medico
     ? {
@@ -174,7 +174,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
   }, [formData, validate, onSave]);
   
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -332,7 +332,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
         {!!mensagemCep && <Text style={formStyles.cepFeedback}>{mensagemCep}</Text>}
       </ScrollView>
 
-      <View style={styles.buttonContainer}>
+      <View style={[styles.buttonContainer, { paddingBottom: 10 + insets.bottom }]}>
         <TouchableOpacity
           style={[
             formStyles.button, 
@@ -357,7 +357,7 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
           <Text style={formStyles.buttonText}>✕ Cancelar</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 120,
+    paddingBottom: 24,
   },
   title: {
     fontSize: 26,
@@ -404,10 +404,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: '#fff',
@@ -415,7 +411,6 @@ const styles = StyleSheet.create({
     borderTopColor: '#e0e0e0',
     flexDirection: 'row',
     gap: 10,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
   },
 });
 

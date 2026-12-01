@@ -3,6 +3,7 @@ import React from 'react';
 import {View, Text, StyleSheet} from 'react-native'
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Importa todos os componentes de tela
 import LoginScreen from './src/screens/Login/LoginScreen';
@@ -26,6 +27,9 @@ const EmConstrucaoScreen = () => (
 
 function App() {
   return (
+    // SafeAreaProvider informa às telas o tamanho das barras do sistema
+    // (no SDK 58 o app sempre desenha atrás delas — edge-to-edge obrigatório).
+    <SafeAreaProvider>
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Login">
         {/* Login é a primeira tela */}
@@ -51,6 +55,7 @@ function App() {
         <Stack.Screen name="EmConstrucao" component={EmConstrucaoScreen} options={{ title: 'Em Construção' }} />
       </Stack.Navigator>
     </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
 

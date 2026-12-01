@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
@@ -107,7 +108,7 @@ const LoginScreen = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <Text style={styles.titulo}>Health Planner</Text>
 
       {estadoBiometria === 'disponivel' && (
@@ -159,7 +160,7 @@ const LoginScreen = ({ navigation }) => {
       <Text style={styles.teste}>
         {'\n'}Teste: recepcao@clinica.com / clinica123
       </Text>
-    </View>
+    </SafeAreaView>
   );
 };
 

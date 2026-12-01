@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { alerta } from '../../utils/alerta';
 import {
   excluirPaciente as apiExcluirPaciente,
@@ -139,7 +140,7 @@ const Paciente = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
@@ -179,7 +180,7 @@ const Paciente = ({ navigation }) => {
           onPress={() => navigation.navigate('PacienteForm')}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -236,7 +237,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderTopWidth: 1,
     borderTopColor: '#ddd',
-    marginBottom: 25,
   },
 });
 
