@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Button,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import { Picker } from '@react-native-picker/picker';
 import {
   salvarConsultaMock,
@@ -108,7 +108,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         try {
           await cancelarLembreteConsulta(consultaOriginal.notificationId);
         } catch (falhaCancelamento) {
-          Alert.alert(
+          alerta(
             'Consulta salva',
             `Não foi possível substituir o lembrete anterior: ${falhaCancelamento.message}`,
             [{ text: 'OK', onPress: () => navigation.goBack() }],
@@ -121,7 +121,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
       try {
         novoLembrete = await agendarLembreteConsulta(salvo, salvo.medicoNome);
         await salvarConsultaMock({ ...salvo, notificationId: novoLembrete });
-        Alert.alert('Consulta agendada', 'Um lembrete local foi programado para uma hora antes da consulta.', [
+        alerta('Consulta agendada', 'Um lembrete local foi programado para uma hora antes da consulta.', [
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } catch (falhaLembrete) {
@@ -133,7 +133,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
             detalheCancelamento = ` Não foi possível cancelar a notificação incompleta: ${falhaCancelamento.message}`;
           }
         }
-        Alert.alert(
+        alerta(
           'Consulta salva sem lembrete',
           `A consulta foi salva no mock server, mas não foi possível programar a notificação: ${falhaLembrete.message}.${detalheCancelamento}`,
           [{ text: 'OK', onPress: () => navigation.goBack() }],

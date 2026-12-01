@@ -6,10 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Platform,
   SafeAreaView,
 } from 'react-native';
+import { alerta } from '../utils/alerta';
 
 const initialPacienteState = {
   nome: '',
@@ -74,7 +74,7 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
 
   const handleSubmit = useCallback(async () => {
     if (!validate()) {
-      Alert.alert('Erro', 'Por favor, preencha todos os campos obrigatórios.');
+      alerta('Erro', 'Por favor, preencha todos os campos obrigatórios.');
       return;
     }
 
@@ -82,7 +82,7 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
     try {
       await onSave(formData);
     } catch (e) {
-      Alert.alert('Não foi possível salvar', e.message);
+      alerta('Não foi possível salvar', e.message);
     } finally {
       setSalvando(false);
     }

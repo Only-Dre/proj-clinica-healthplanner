@@ -7,7 +7,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Button,
   FlatList,
   StyleSheet,
@@ -15,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { alerta } from '../../utils/alerta';
 import {
   excluirPaciente as apiExcluirPaciente,
   irParaLogin,
@@ -92,12 +92,12 @@ const Paciente = ({ navigation }) => {
         irParaLogin(navigation);
         return;
       }
-      Alert.alert('Erro', `Não foi possível excluir o paciente.\n${e.message}`);
+      alerta('Erro', `Não foi possível excluir o paciente.\n${e.message}`);
     }
   };
 
   const confirmarExclusao = (paciente) => {
-    Alert.alert(
+    alerta(
       'Excluir paciente',
       `Deseja realmente excluir ${paciente.nome}?`,
       [

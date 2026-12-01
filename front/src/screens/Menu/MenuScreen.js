@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     // Altura fixa ou um percentual menor, já que flex:1 foi removido
     height: 100, 
     resizeMode: 'contain',
-    alignSelf: 'left', // Centraliza a imagem horizontalmente
+    alignSelf: 'flex-start', // Alinha a imagem à esquerda ('left' não é valor válido)
     marginBottom: 1, // Espaçamento entre o logo e o header
   },
   header: { fontSize: 12, textAlign: 'left', fontWeight:'bold' },
