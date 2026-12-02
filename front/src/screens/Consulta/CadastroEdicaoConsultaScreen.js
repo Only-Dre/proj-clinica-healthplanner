@@ -9,6 +9,7 @@ import { alerta } from '../../utils/alerta';
 import { salvarConsultaMock } from '../../services/consultas';
 import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
 import { agendarLembreteConsulta, cancelarLembreteConsulta } from '../../services/notificacoes';
+import { mensagemAgendamento, oferecerSms } from '../../services/sms';
 import { cores, espaco, fonte, raio } from '../../theme';
 
 const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
@@ -81,6 +82,13 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
     try {
       const medico = medicos.find((item) => String(item.id) === medicoId);
       const paciente = pacientes.find((item) => String(item.id) === pacienteId);
+      // Depois do aviso de sucesso, oferece o SMS de confirmação e volta para a lista.
+      const concluir = () =>
+        oferecerSms({
+          telefone: paciente?.telefone,
+          mensagem: mensagemAgendamento({ data, hora }, medico?.nome || 'o(a) médico(a)'),
+          depois: () => navigation.goBack(),
+        });
       const salvo = await salvarConsultaMock({
         ...(consultaOriginal || {}),
         medicoId: Number(medicoId),
@@ -99,7 +107,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
           alerta(
             'Consulta salva',
             `Não foi possível substituir o lembrete anterior: ${falhaCancelamento.message}`,
-            [{ text: 'OK', onPress: () => navigation.goBack() }],
+            [{ text: 'OK', onPress: concluir }],
           );
           return;
         }
@@ -110,7 +118,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         novoLembrete = await agendarLembreteConsulta(salvo, salvo.medicoNome);
         await salvarConsultaMock({ ...salvo, notificationId: novoLembrete });
         alerta('Consulta agendada', 'Um lembrete local foi programado para uma hora antes da consulta.', [
-          { text: 'OK', onPress: () => navigation.goBack() },
+          { text: 'OK', onPress: concluir },
         ]);
       } catch (falhaLembrete) {
         let detalheCancelamento = '';
@@ -124,7 +132,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         alerta(
           'Consulta salva sem lembrete',
           `A consulta foi salva no mock server, mas não foi possível programar a notificação: ${falhaLembrete.message}.${detalheCancelamento}`,
-          [{ text: 'OK', onPress: () => navigation.goBack() }],
+          [{ text: 'OK', onPress: concluir }],
         );
       }
     } catch (falha) {

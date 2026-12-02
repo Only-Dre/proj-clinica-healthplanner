@@ -8,6 +8,7 @@ import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
 import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
 import { cancelarLembreteConsulta } from '../../services/notificacoes';
+import { mensagemCancelamento, oferecerSms } from '../../services/sms';
 import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
@@ -71,6 +72,11 @@ const Consulta = ({ navigation }) => {
             await cancelarLembreteConsulta(consulta.notificationId);
             await excluirConsultaMock(consulta.id);
             await carregarDados();
+            const paciente = pacientes.find((p) => String(p.id) === String(consulta.pacienteId));
+            oferecerSms({
+              telefone: paciente?.telefone,
+              mensagem: mensagemCancelamento(consulta, nomePorId(medicos, consulta.medicoId)),
+            });
           } catch (falha) {
             alerta('Não foi possível cancelar', falha.message);
           }
