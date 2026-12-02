@@ -61,6 +61,18 @@ const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } = {}) =>
 export const login = (email, senha) =>
   request('/login', { method: 'POST', body: { email, senha } });
 
+// Encerra a sessão: avisa o servidor (se der) e sempre apaga o que está salvo
+// no aparelho, para a biometria não reabrir uma sessão encerrada.
+export const logout = async () => {
+  try {
+    await request('/logout', { method: 'POST' });
+  } catch {
+    // Sem rede o token continua válido no servidor até ele reiniciar.
+  }
+  await removeItem('token');
+  await removeItem('usuario');
+};
+
 export const listarMedicos = () => request('/medicos');
 export const salvarMedico = (medico) =>
   medico.id

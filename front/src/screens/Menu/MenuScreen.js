@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BotaoMenu from '../../components/BotaoMenu';
 import { useStorage } from '../../hooks/useStorage';
+import { irParaLogin, logout } from '../../services/api';
+import { alerta } from '../../utils/alerta';
 import { cores, espaco, fonte, raio } from '../../theme';
 
 const Logo = require('../../../assets/logo.png');
@@ -20,6 +23,36 @@ const MenuScreen = ({ navigation }) => {
       }
     });
   }, []);
+
+  const confirmarSaida = () => {
+    alerta('Sair', 'Deseja encerrar a sessão neste aparelho?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Sair',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
+          irParaLogin(navigation);
+        },
+      },
+    ]);
+  };
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={confirmarSaida}
+          style={styles.sair}
+          accessibilityRole="button"
+          accessibilityLabel="Sair da sessão"
+        >
+          <Ionicons name="log-out-outline" size={20} color={cores.branco} />
+          <Text style={styles.sairTexto}>Sair</Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation]);
 
   return (
     <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
@@ -81,6 +114,14 @@ const styles = StyleSheet.create({
   subtitulo: { fontSize: fonte.normal, color: cores.textoSuave, marginTop: 2 },
   secao: { fontSize: fonte.normal, color: cores.textoSuave },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.md },
+  sair: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.xs,
+    paddingHorizontal: espaco.lg,
+    minHeight: 44,
+  },
+  sairTexto: { color: cores.branco, fontWeight: '700', fontSize: fonte.normal },
 });
 
 export default MenuScreen;
