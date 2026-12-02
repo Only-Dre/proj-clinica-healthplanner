@@ -9,12 +9,14 @@ const PORTA_API = 3001;
 const PROD_URL = 'https://api.seudominio.com';
 
 const getDevURL = () => {
-  // hostUri vem no formato "192.168.0.10:8081"
   const hostUri = Constants.expoConfig?.hostUri;
   const ip = hostUri?.split(':')[0];
   return ip ? `http://${ip}:${PORTA_API}` : `http://localhost:${PORTA_API}`;
 };
 
-const BASE_URL = __DEV__ ? getDevURL() : PROD_URL;
+// EXPO_PUBLIC_API_URL (ver .env.example) tem prioridade. É obrigatória no APK,
+// que não tem hostUri. Atenção: variáveis EXPO_PUBLIC_* vão dentro do app
+// instalado, então nunca coloque segredos nelas.
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || getDevURL();
 
 export default BASE_URL;

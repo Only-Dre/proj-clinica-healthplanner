@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 
 const PORTA_MOCK = 3000;
 const obterBaseUrl = () => {
+  // EXPO_PUBLIC_CONSULTAS_URL (ver .env.example) tem prioridade; obrigatória no APK.
+  if (process.env.EXPO_PUBLIC_CONSULTAS_URL) return process.env.EXPO_PUBLIC_CONSULTAS_URL;
   const hostUri = Constants.expoConfig?.hostUri;
   const host = hostUri?.split(':')[0] || 'localhost';
   return `http://${host}:${PORTA_MOCK}`;

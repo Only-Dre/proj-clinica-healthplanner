@@ -30,8 +30,15 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# env files (só o .env.example é versionado)
+.env
+.env.*
+!.env.example
+
+# chaves e credenciais de build/lojas
+*.keystore
+google-services.json
+GoogleService-Info.plist
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +46,4 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+e2e/resultados/
