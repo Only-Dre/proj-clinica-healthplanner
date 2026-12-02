@@ -101,7 +101,7 @@ const servidor = http.createServer(async (req, res) => {
     SESSOES.set(token, usuario.id);
     return json(res, 200, {
       token,
-      usuario: { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil },
+      usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil },
     });
   }
 

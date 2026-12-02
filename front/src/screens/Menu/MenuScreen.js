@@ -86,6 +86,12 @@ const MenuScreen = ({ navigation }) => {
             onPress={() => navigation.navigate('Consultas')}
           />
           <BotaoMenu
+            icone="today-outline"
+            titulo="Agenda do médico"
+            descricao="Próximas consultas por dia"
+            onPress={() => navigation.navigate('AgendaMedico')}
+          />
+          <BotaoMenu
             icone="ribbon-outline"
             titulo="Especialidades"
             descricao="Áreas de atendimento"
