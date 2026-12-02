@@ -14,9 +14,12 @@ Cada tarefa traz os passos, o que aparece na tela e o que fazer se algo der erra
 5. [Pacientes](#5-pacientes)
 6. [Consultas](#6-consultas)
 7. [Lembretes de consulta](#7-lembretes-de-consulta)
-8. [Distância até a clínica](#8-distância-até-a-clínica)
-9. [Seus dados de saúde estão seguros?](#9-seus-dados-de-saúde-estão-seguros)
-10. [Problemas comuns](#10-problemas-comuns)
+8. [Localização e mapa da clínica](#8-localização-e-mapa-da-clínica)
+9. [Agenda do médico](#9-agenda-do-médico)
+10. [Especialidades](#10-especialidades)
+11. [Horários de atendimento](#11-horários-de-atendimento)
+12. [Seus dados de saúde estão seguros?](#12-seus-dados-de-saúde-estão-seguros)
+13. [Problemas comuns](#13-problemas-comuns)
 
 ---
 
@@ -30,7 +33,7 @@ Você vai precisar de:
 - o computador da clínica ligado, com o sistema da clínica aberto pela equipe técnica.
 
 > Esta é uma versão de treinamento. **Não cadastre dados reais de pacientes.** Veja o motivo
-> na seção 9.
+> na seção 12.
 
 ---
 
@@ -41,8 +44,9 @@ Você vai precisar de:
 3. Toque no campo **Senha** e digite sua senha.
 4. Toque em **Entrar com e-mail e senha**.
 
-**O que aparece:** a tela **Menu Principal**, com os botões **Médico(a)s**, **Pacientes**,
-**Consultas** e **Localização da clínica**.
+**O que aparece:** o menu do **HealthPlanner**, com uma saudação com o seu nome e os cartões
+**Médico(a)s**, **Pacientes**, **Consultas**, **Agenda do médico**, **Especialidades**,
+**Horários** e **Localização**.
 
 **Se der errado:**
 
@@ -54,6 +58,14 @@ Você vai precisar de:
 
 Para os testes em aula, use o e-mail **recepcao@clinica.com** e a senha **clinica123**.
 
+### 2.1 Sair do aplicativo
+
+1. No menu, toque em **Sair**, no canto superior direito.
+2. Confirme tocando em **Sair**.
+
+**O que aparece:** a tela de entrada. O acesso salvo no celular é apagado, então a digital ou
+o rosto não abrem mais a sessão: será preciso entrar de novo com e-mail e senha.
+
 ---
 
 ## 3. Entrar com digital ou rosto
@@ -64,7 +76,7 @@ Depois do primeiro acesso com e-mail e senha, o aplicativo lembra de você neste
 2. Toque em **Entrar com biometria**.
 3. Encoste o dedo no leitor ou olhe para a câmera, como você faz para desbloquear o celular.
 
-**O que aparece:** a tela **Menu Principal**, sem precisar digitar a senha.
+**O que aparece:** o menu do aplicativo, sem precisar digitar a senha.
 
 **Se der errado:**
 
@@ -78,7 +90,7 @@ Depois do primeiro acesso com e-mail e senha, o aplicativo lembra de você neste
 
 ## 4. Médicos
 
-No **Menu Principal**, toque em **Médico(a)s**. A lista aparece em ordem alfabética, separada
+No menu, toque em **Médico(a)s**. A lista aparece em ordem alfabética, separada
 pela primeira letra do nome.
 
 ### 4.1 Procurar um médico
@@ -149,7 +161,7 @@ tocou em excluir sem querer, toque em **Cancelar** na pergunta; nada é apagado.
 
 ## 5. Pacientes
 
-No **Menu Principal**, toque em **Pacientes**.
+No menu, toque em **Pacientes**.
 
 ### 5.1 Procurar um paciente
 
@@ -162,9 +174,11 @@ paciente encontrado."
 ### 5.2 Cadastrar um paciente
 
 1. Toque em **Cadastrar Novo Paciente**.
-2. Preencha nome, CPF, data de nascimento (ano-mês-dia, por exemplo 1990-05-20), telefone e
+2. (Opcional) Toque em **Adicionar foto de perfil** e fotografe o paciente. Na primeira vez, o
+   celular pede permissão para usar a câmera.
+3. Preencha nome, CPF, data de nascimento (ano-mês-dia, por exemplo 1990-05-20), telefone e
    e-mail.
-3. Toque em **Concluir Cadastro**.
+4. Toque em **Concluir Cadastro**.
 
 **O que aparece:** "Paciente cadastrado com sucesso". Toque em **OK** para voltar à lista.
 
@@ -195,7 +209,7 @@ ser desfeita.
 
 ## 6. Consultas
 
-No **Menu Principal**, toque em **Consultas**. A lista mostra paciente, médico, data e hora,
+No menu, toque em **Consultas**. A lista mostra paciente, médico, data e hora,
 da consulta mais próxima para a mais distante.
 
 ### 6.1 Agendar uma consulta
@@ -209,7 +223,12 @@ da consulta mais próxima para a mais distante.
    **Permitir** para receber o lembrete.
 
 **O que aparece:** a mensagem **Consulta agendada**, avisando que o lembrete foi programado
-para uma hora antes. Toque em **OK** para voltar à lista.
+para uma hora antes. Toque em **OK**. Se o celular tiver chip, o aplicativo pergunta se você
+quer **avisar o paciente por SMS**:
+
+- **Enviar SMS** abre o aplicativo de mensagens com o texto de confirmação já escrito; toque
+  em enviar nele. O SMS vai para o telefone do cadastro do paciente.
+- **Agora não** volta para a lista sem mandar nada.
 
 **Se der errado:**
 
@@ -233,7 +252,9 @@ para uma hora antes. Toque em **OK** para voltar à lista.
 1. Toque em **Cancelar** na consulta.
 2. Confirme tocando em **Cancelar consulta**.
 
-**O que aparece:** a consulta some da lista e o lembrete dela é apagado.
+**O que aparece:** a consulta some da lista e o lembrete dela é apagado. Se o celular tiver
+chip, o aplicativo oferece **avisar o paciente por SMS** do cancelamento, do mesmo jeito que no
+agendamento.
 **Se der errado:** se tocou sem querer, toque em **Voltar** na pergunta. Se aparecer "Não foi
 possível cancelar", tente de novo em alguns segundos.
 
@@ -269,14 +290,15 @@ lembrete delas, abra a consulta, toque em **Editar** e em **Salvar consulta**.
 
 ---
 
-## 8. Distância até a clínica
+## 8. Localização e mapa da clínica
 
-1. No **Menu Principal**, toque em **Localização da clínica**.
+1. No menu, toque em **Localização**.
 2. Na primeira vez, o celular pergunta se o aplicativo pode usar sua localização: toque em
    **Permitir enquanto usa o app**.
 
-**O que aparece:** a distância até a clínica e o tempo aproximado a pé. A distância é medida
-em linha reta, então o caminho pelas ruas pode ser maior.
+**O que aparece:** um mapa com a clínica marcada, o botão **Abrir rota no app de mapas** (abre
+o Google Maps com o caminho até a clínica), a distância até a clínica e o tempo aproximado a
+pé. A distância é medida em linha reta, então o caminho pelas ruas pode ser maior.
 
 **Se der errado:**
 
@@ -290,7 +312,54 @@ informação para ninguém.
 
 ---
 
-## 9. Seus dados de saúde estão seguros?
+## 9. Agenda do médico
+
+1. No menu, toque em **Agenda do médico**.
+2. Quem entra com o acesso de **médico** vê direto a própria agenda. A recepção escolhe o
+   médico na lista do topo.
+
+**O que aparece:** os horários de atendimento da semana e as próximas consultas, separadas
+por dia, com a hora e o nome do paciente. Consultas que já passaram não aparecem.
+
+---
+
+## 10. Especialidades
+
+No menu, toque em **Especialidades**. A lista é a mesma que aparece no cadastro de médico.
+
+- **Cadastrar:** digite o nome no campo do topo e toque em **Adicionar**.
+- **Renomear:** toque em **Editar**, mude o nome e toque em **Salvar alteração**.
+- **Excluir:** toque em **Excluir** e confirme. Médicos já cadastrados com ela não mudam.
+
+**Se der errado:** "Essa especialidade já está cadastrada." quer dizer que o nome já existe
+na lista.
+
+---
+
+## 11. Horários de atendimento
+
+1. No menu, toque em **Horários**.
+2. Escolha o **médico** e o **dia da semana**.
+3. Digite **Início** e **Fim** no formato hora:minuto (por exemplo 08:00 e 12:00).
+4. Toque em **Adicionar horário**.
+
+Para mudar um horário, toque em **Editar** nele, altere e toque em **Salvar alteração**. Para
+apagar, toque em **Excluir** e confirme.
+
+**Se der errado:**
+
+| Mensagem | O que fazer |
+|---|---|
+| "Informe início e fim no formato HH:MM" | Use dois números para a hora e dois para os minutos, separados por dois-pontos. |
+| "O fim precisa ser depois do início." | Confira se não inverteu os horários. |
+| "Conflita com ..." | O médico já atende nesse dia em um horário que se sobrepõe. Ajuste o horário ou edite o que já existe. |
+
+Os horários servem de referência: o aplicativo ainda não impede marcar uma consulta fora
+deles.
+
+---
+
+## 12. Seus dados de saúde estão seguros?
 
 **Resposta curta: ainda não o suficiente para dados reais.** Esta é uma versão de treinamento.
 
@@ -303,9 +372,10 @@ O que isso quer dizer, na prática:
   internet. Ao desligar esse computador, médicos e pacientes cadastrados durante o dia podem
   ser perdidos.
 - **O acesso salvo no celular não é protegido por senha própria.** Quem pegar o celular
-  desbloqueado consegue abrir o aplicativo já conectado. Não há botão para sair.
+  desbloqueado consegue abrir o aplicativo já conectado. Use o botão **Sair** (seção 2.1) ao
+  terminar.
 - **A digital ou o rosto** apenas confirmam que é você usando este celular.
-- **A foto do médico** fica só no celular onde foi tirada.
+- **As fotos de médicos e pacientes** ficam só no celular onde foram tiradas.
 - **A sua localização** não é guardada nem enviada.
 
 **Por isso:**
@@ -318,13 +388,13 @@ A proteção da comunicação e o armazenamento seguro estão previstos para a v
 
 ---
 
-## 10. Problemas comuns
+## 13. Problemas comuns
 
 | Situação | O que fazer |
 |---|---|
 | O aplicativo fica carregando e não abre (Expo Go) | Confira se o celular está no mesmo Wi-Fi do computador da clínica. Se estiver, avise a equipe técnica. |
 | Qualquer tela mostra "Não foi possível conectar ao servidor." | O computador da clínica não está respondendo. Confira o Wi-Fi e avise a equipe técnica. |
 | Aparece "Sessão expirada. Faça login novamente." | Entre de novo com e-mail e senha. |
-| Um médico ou paciente que eu cadastrei sumiu | O computador da clínica foi reiniciado e os cadastros do dia foram perdidos (veja a seção 9). Cadastre de novo. |
+| Um médico ou paciente que eu cadastrei sumiu | O computador da clínica foi reiniciado e os cadastros do dia foram perdidos (veja a seção 12). Cadastre de novo. |
 | A lista não mostra o que acabei de mudar | Puxe a lista para baixo com o dedo para atualizar. |
 | Não recebi o lembrete | Veja se as notificações estão ligadas (seção 7) e se a consulta foi agendada neste celular. |
