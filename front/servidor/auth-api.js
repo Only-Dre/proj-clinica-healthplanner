@@ -101,8 +101,17 @@ const servidor = http.createServer(async (req, res) => {
     SESSOES.set(token, usuario.id);
     return json(res, 200, {
       token,
-      usuario: { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil },
+      usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil },
     });
+  }
+
+  // ================================================================ LOGOUT
+  // Invalida o token enviado; responde 204 mesmo se ele já não existir.
+  if (metodo === 'POST' && pathname === '/logout') {
+    const cabecalho = req.headers['authorization'] || '';
+    if (cabecalho.startsWith('Bearer ')) SESSOES.delete(cabecalho.slice(7));
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
+    return res.end();
   }
 
   // ================================================================ PERFIL

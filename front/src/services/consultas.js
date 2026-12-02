@@ -25,7 +25,7 @@ const requisitar = async (rota, opcoes = {}) => {
     });
   } catch (erro) {
     if (erro.name === 'AbortError') {
-      throw new Error('A conexão com o mock de consultas excedeu o tempo limite.');
+      throw new Error('A conexão com o servidor da agenda (porta 3000) excedeu o tempo limite.');
     }
     throw new Error('Não foi possível conectar ao mock server na porta 3000.');
   } finally {
@@ -33,14 +33,14 @@ const requisitar = async (rota, opcoes = {}) => {
   }
 
   if (!resposta.ok) {
-    throw new Error(`Erro HTTP ${resposta.status} ao acessar o mock de consultas.`);
+    throw new Error(`Erro HTTP ${resposta.status} ao acessar o servidor da agenda.`);
   }
   if (resposta.status === 204) return null;
 
   try {
     return await resposta.json();
   } catch {
-    throw new Error('O mock de consultas retornou uma resposta inválida.');
+    throw new Error('O servidor da agenda retornou uma resposta inválida.');
   }
 };
 
@@ -60,3 +60,18 @@ export const salvarConsultaMock = (consulta) =>
 
 export const excluirConsultaMock = (id) =>
   requisitar(`/consultas/${id}`, { method: 'DELETE' });
+
+// Especialidades e horários de atendimento ficam no mesmo json-server
+// (coleções "especialidades" e "horarios" de db_clinica.json).
+const salvar = (colecao, item) =>
+  item.id
+    ? requisitar(`/${colecao}/${item.id}`, { method: 'PUT', body: JSON.stringify(item) })
+    : requisitar(`/${colecao}`, { method: 'POST', body: JSON.stringify(item) });
+
+export const listarEspecialidades = () => requisitar('/especialidades?_sort=nome&_order=asc');
+export const salvarEspecialidade = (especialidade) => salvar('especialidades', especialidade);
+export const excluirEspecialidade = (id) => requisitar(`/especialidades/${id}`, { method: 'DELETE' });
+
+export const listarHorarios = () => requisitar('/horarios?_sort=medicoId&_order=asc');
+export const salvarHorario = (horario) => salvar('horarios', horario);
+export const excluirHorario = (id) => requisitar(`/horarios/${id}`, { method: 'DELETE' });

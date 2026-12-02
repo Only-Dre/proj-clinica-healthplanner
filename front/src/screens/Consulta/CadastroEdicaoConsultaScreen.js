@@ -1,29 +1,16 @@
-import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { alerta } from '../../utils/alerta';
 import { Picker } from '@react-native-picker/picker';
-import {
-  salvarConsultaMock,
-} from '../../services/consultas';
-import {
-  irParaLogin,
-  listarMedicos,
-  listarPacientes,
-  sessaoExpirou,
-} from '../../services/api';
-import {
-  agendarLembreteConsulta,
-  cancelarLembreteConsulta,
-} from '../../services/notificacoes';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import CampoTexto from '../../components/CampoTexto';
+import { AvisoErro, Carregando } from '../../components/Estados';
+import { RodapeFormulario, TituloSecao } from '../../components/Formulario';
+import { alerta } from '../../utils/alerta';
+import { salvarConsultaMock } from '../../services/consultas';
+import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
+import { agendarLembreteConsulta, cancelarLembreteConsulta } from '../../services/notificacoes';
+import { mensagemAgendamento, oferecerSms } from '../../services/sms';
+import { cores, espaco, fonte, raio } from '../../theme';
 
 const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
   const consultaOriginal = route.params?.consulta;
@@ -95,6 +82,13 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
     try {
       const medico = medicos.find((item) => String(item.id) === medicoId);
       const paciente = pacientes.find((item) => String(item.id) === pacienteId);
+      // Depois do aviso de sucesso, oferece o SMS de confirmação e volta para a lista.
+      const concluir = () =>
+        oferecerSms({
+          telefone: paciente?.telefone,
+          mensagem: mensagemAgendamento({ data, hora }, medico?.nome || 'o(a) médico(a)'),
+          depois: () => navigation.goBack(),
+        });
       const salvo = await salvarConsultaMock({
         ...(consultaOriginal || {}),
         medicoId: Number(medicoId),
@@ -113,7 +107,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
           alerta(
             'Consulta salva',
             `Não foi possível substituir o lembrete anterior: ${falhaCancelamento.message}`,
-            [{ text: 'OK', onPress: () => navigation.goBack() }],
+            [{ text: 'OK', onPress: concluir }],
           );
           return;
         }
@@ -124,7 +118,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         novoLembrete = await agendarLembreteConsulta(salvo, salvo.medicoNome);
         await salvarConsultaMock({ ...salvo, notificationId: novoLembrete });
         alerta('Consulta agendada', 'Um lembrete local foi programado para uma hora antes da consulta.', [
-          { text: 'OK', onPress: () => navigation.goBack() },
+          { text: 'OK', onPress: concluir },
         ]);
       } catch (falhaLembrete) {
         let detalheCancelamento = '';
@@ -138,7 +132,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         alerta(
           'Consulta salva sem lembrete',
           `A consulta foi salva no mock server, mas não foi possível programar a notificação: ${falhaLembrete.message}.${detalheCancelamento}`,
-          [{ text: 'OK', onPress: () => navigation.goBack() }],
+          [{ text: 'OK', onPress: concluir }],
         );
       }
     } catch (falha) {
@@ -153,141 +147,96 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
   };
 
   if (carregandoListas) {
-    return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" />
-        <Text>Carregando médicos e pacientes...</Text>
-      </View>
-    );
+    return <Carregando texto="Carregando médicos e pacientes..." />;
   }
 
   return (
     // Rolagem + área segura: com o teclado aberto ou em celulares pequenos, os
     // botões Salvar/Cancelar ficavam fora da tela ou atrás da barra do sistema.
-    <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.titulo}>
-        {consultaOriginal ? 'Editar consulta' : 'Agendar consulta'}
-      </Text>
+    <SafeAreaView style={styles.tela} edges={['left', 'right']}>
+      <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+        {!!erro && <AvisoErro texto={erro} />}
 
-      {!!erro && <Text style={styles.erro}>{erro}</Text>}
+        <TituloSecao icone="people-outline" titulo="Quem participa" />
+        <Text style={styles.label}>Paciente</Text>
+        <View style={styles.picker}>
+          <Picker selectedValue={pacienteId} onValueChange={setPacienteId} style={styles.pickerInterno}>
+            {pacientes.map((paciente) => (
+              <Picker.Item key={paciente.id} label={paciente.nome} value={String(paciente.id)} />
+            ))}
+          </Picker>
+        </View>
 
-      <Text style={styles.label}>Paciente</Text>
-      <View style={styles.picker}>
-        <Picker selectedValue={pacienteId} onValueChange={setPacienteId}>
-          {pacientes.map((paciente) => (
-            <Picker.Item
-              key={paciente.id}
-              label={paciente.nome}
-              value={String(paciente.id)}
-            />
-          ))}
-        </Picker>
-      </View>
+        <Text style={styles.label}>Médico(a)</Text>
+        <View style={styles.picker}>
+          <Picker selectedValue={medicoId} onValueChange={setMedicoId} style={styles.pickerInterno}>
+            {medicos.map((medico) => (
+              <Picker.Item key={medico.id} label={medico.nome} value={String(medico.id)} />
+            ))}
+          </Picker>
+        </View>
 
-      <Text style={styles.label}>Médico(a)</Text>
-      <View style={styles.picker}>
-        <Picker selectedValue={medicoId} onValueChange={setMedicoId}>
-          {medicos.map((medico) => (
-            <Picker.Item
-              key={medico.id}
-              label={medico.nome}
-              value={String(medico.id)}
-            />
-          ))}
-        </Picker>
-      </View>
+        <TituloSecao icone="time-outline" titulo="Quando" />
+        <View style={styles.linha}>
+          <CampoTexto
+            label="Data (AAAA-MM-DD)"
+            value={data}
+            onChangeText={setData}
+            placeholder="2026-12-31"
+            keyboardType="numbers-and-punctuation"
+            editable={!salvando}
+            style={styles.coluna}
+          />
+          <CampoTexto
+            label="Hora (HH:MM)"
+            value={hora}
+            onChangeText={setHora}
+            placeholder="14:30"
+            keyboardType="numbers-and-punctuation"
+            editable={!salvando}
+            style={styles.coluna}
+          />
+        </View>
 
-      <Text style={styles.label}>Data (AAAA-MM-DD)</Text>
-      <TextInput
-        style={styles.input}
-        value={data}
-        onChangeText={setData}
-        placeholder="2026-12-31"
-        keyboardType="numbers-and-punctuation"
-        editable={!salvando}
+        <Text style={styles.ajuda}>
+          O app tentará enviar um lembrete local uma hora antes da consulta.
+        </Text>
+      </ScrollView>
+
+      <RodapeFormulario
+        tituloSalvar="Salvar consulta"
+        onSalvar={handleSave}
+        onCancelar={() => navigation.goBack()}
+        salvando={salvando}
+        desabilitado={medicos.length === 0 || pacientes.length === 0}
       />
-
-      <Text style={styles.label}>Hora (HH:MM)</Text>
-      <TextInput
-        style={styles.input}
-        value={hora}
-        onChangeText={setHora}
-        placeholder="14:30"
-        keyboardType="numbers-and-punctuation"
-        editable={!salvando}
-      />
-
-      <Text style={styles.ajuda}>
-        O app tentará enviar um lembrete local uma hora antes da consulta.
-      </Text>
-      <Button
-        title={salvando ? 'Salvando...' : 'Salvar consulta'}
-        onPress={handleSave}
-        disabled={salvando || medicos.length === 0 || pacientes.length === 0}
-      />
-      <View style={styles.cancelar}>
-        <Button
-          title="Cancelar"
-          color="#666"
-          onPress={() => navigation.goBack()}
-          disabled={salvando}
-        />
-      </View>
-    </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  tela: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  container: {
-    flexGrow: 1,
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  titulo: {
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 16,
-  },
-  erro: {
-    color: '#a93226',
-    marginBottom: 12,
-  },
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  conteudo: { padding: espaco.lg },
   label: {
+    fontSize: fonte.pequena,
     fontWeight: '600',
-    marginTop: 12,
-    marginBottom: 6,
+    color: cores.texto,
+    marginBottom: espaco.xs + 2,
   },
   picker: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: cores.borda,
+    borderRadius: raio.md,
+    backgroundColor: cores.superficie,
+    minHeight: 48,
+    justifyContent: 'center',
     overflow: 'hidden',
+    marginBottom: espaco.md,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    padding: 12,
-  },
-  ajuda: {
-    color: '#555',
-    marginVertical: 18,
-  },
-  cancelar: {
-    marginTop: 10,
-  },
+  pickerInterno: { minHeight: 46, borderWidth: 0, backgroundColor: 'transparent', color: cores.texto },
+  linha: { flexDirection: 'row', gap: espaco.md },
+  coluna: { flex: 1 },
+  ajuda: { color: cores.textoSuave, fontSize: fonte.pequena },
 });
 
 export default CadastroEdicaoConsultaScreen;

@@ -51,7 +51,7 @@ module.exports = {
       [
         'expo-image-picker',
         {
-          cameraPermission: 'O HealthPlanner precisa da câmera para adicionar a foto do médico.',
+          cameraPermission: 'O HealthPlanner precisa da câmera para adicionar a foto de perfil de médicos e pacientes.',
           microphonePermission: false,
           // O app só tira foto com a câmera; não abre a galeria.
           photosPermission: false,
@@ -76,7 +76,7 @@ module.exports = {
       [
         'expo-notifications',
         {
-          color: '#007AFF',
+          color: '#0E7490',
         },
       ],
       [
