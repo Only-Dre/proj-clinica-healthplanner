@@ -106,6 +106,20 @@ const NOME_MEDICO = 'Teste E2E ' + Date.now().toString(36);
     if (dialogs.length !== 1) throw new Error(`esperava 1 alerta, vieram ${dialogs.length}`);
   });
 
+  await passo('sair encerra a sessão e volta ao login', async () => {
+    await page.unrouteAll();
+    await page.goto(APP_URL);
+    await page.getByText('Gerenciando sua Clínica').waitFor({ timeout: 30000 }).catch(async () => {
+      await page.getByText('Entrar com e-mail e senha', { exact: true }).last().click();
+      await page.getByText('Gerenciando sua Clínica').waitFor();
+    });
+    dialogs.length = 0;
+    await page.getByLabel('Sair da sessão').click();
+    await page.getByText('Acesse sua conta').waitFor({ timeout: 8000 });
+    if (!dialogs.some((d) => d.includes('encerrar a sessão'))) throw new Error('confirmação não apareceu');
+    if (await page.evaluate(() => localStorage.getItem('token'))) throw new Error('token continuou salvo');
+  });
+
   if (errosPagina.length) {
     falhas++;
     console.log('FALHA erros de JavaScript na página:\n  ' + errosPagina.join('\n  '));
