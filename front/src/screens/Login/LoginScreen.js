@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
-  ActivityIndicator,
-  Button,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Botao from '../../components/Botao';
+import CampoTexto from '../../components/CampoTexto';
 import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
+import { cores, espaco, fonte, raio, sombra } from '../../theme';
+
+const Logo = require('../../../assets/logo.png');
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('recepcao@clinica.com');
@@ -108,101 +114,101 @@ const LoginScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-      <Text style={styles.titulo}>Health Planner</Text>
+    <SafeAreaView style={styles.tela} edges={['top', 'bottom', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={styles.tela}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+          <View style={styles.marca}>
+            <Image source={Logo} style={styles.logo} resizeMode="contain" />
+            <Text style={styles.titulo}>Health Planner</Text>
+            <Text style={styles.slogan}>Agendamento da sua clínica na palma da mão</Text>
+          </View>
 
-      {estadoBiometria === 'disponivel' && (
-        <View style={styles.biometria}>
-          <Button
-            title="Entrar com biometria"
-            onPress={handleLoginBiometrico}
-            disabled={carregando}
-          />
-          <Text style={styles.infoBiometria}>
-            A biometria desbloqueia a sessão salva; ela não autentica na API.
-          </Text>
-        </View>
-      )}
+          <View style={styles.cartao}>
+            {estadoBiometria === 'disponivel' && (
+              <View style={styles.biometria}>
+                <Botao
+                  titulo="Entrar com biometria"
+                  icone="finger-print"
+                  variante="secundario"
+                  onPress={handleLoginBiometrico}
+                  disabled={carregando}
+                />
+                <Text style={styles.info}>
+                  A biometria desbloqueia a sessão salva; ela não autentica na API.
+                </Text>
+              </View>
+            )}
 
-      {estadoBiometria && estadoBiometria !== 'disponivel' && (
-        <Text style={styles.infoBiometria}>{estadoBiometria}</Text>
-      )}
+            {estadoBiometria && estadoBiometria !== 'disponivel' && (
+              <Text style={styles.info}>{estadoBiometria}</Text>
+            )}
 
-      <Text style={styles.subtitulo}>Entrar com e-mail e senha</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="E-mail"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        editable={!carregando}
-      />
+            <Text style={styles.subtitulo}>Acesse sua conta</Text>
+            <CampoTexto
+              label="E-mail"
+              placeholder="E-mail"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              editable={!carregando}
+            />
+            <CampoTexto
+              label="Senha"
+              placeholder="Senha"
+              value={senha}
+              onChangeText={setSenha}
+              secureTextEntry
+              editable={!carregando}
+              onSubmitEditing={handleLogin}
+            />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Senha"
-        value={senha}
-        onChangeText={setSenha}
-        secureTextEntry
-        editable={!carregando}
-      />
+            <Botao
+              titulo="Entrar com e-mail e senha"
+              icone="log-in-outline"
+              onPress={handleLogin}
+              carregando={carregando}
+            />
+          </View>
 
-      {carregando ? (
-        <ActivityIndicator size="large" />
-      ) : null}
-      <Button
-        title="Entrar com e-mail e senha"
-        onPress={handleLogin}
-        disabled={carregando}
-      />
-
-      <Text style={styles.teste}>
-        {'\n'}Teste: recepcao@clinica.com / clinica123
-      </Text>
+          <Text style={styles.teste}>Teste: recepcao@clinica.com / clinica123</Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  titulo: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 40,
-    textAlign: 'center',
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  conteudo: { flexGrow: 1, justifyContent: 'center', padding: espaco.xl, gap: espaco.xl },
+  marca: { alignItems: 'center', gap: espaco.xs },
+  logo: { width: 96, height: 96, marginBottom: espaco.sm },
+  titulo: { fontSize: fonte.destaque, fontWeight: '800', color: cores.primariaEscura },
+  slogan: { fontSize: fonte.normal, color: cores.textoSuave, textAlign: 'center' },
+  cartao: {
+    backgroundColor: cores.superficie,
+    borderRadius: raio.lg,
+    padding: espaco.xl,
+    ...sombra,
   },
   subtitulo: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 16,
+    fontSize: fonte.media,
+    fontWeight: '700',
+    color: cores.texto,
+    marginBottom: espaco.lg,
   },
-  biometria: {
-    marginBottom: 24,
-  },
-  infoBiometria: {
-    color: '#555',
+  biometria: { marginBottom: espaco.lg },
+  info: {
+    color: cores.textoSuave,
+    fontSize: fonte.pequena,
     textAlign: 'center',
-    marginBottom: 18,
+    marginTop: espaco.sm,
+    marginBottom: espaco.md,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    padding: 12,
-    marginBottom: 15,
-    borderRadius: 5,
-  },
-  teste: {
-    marginTop: 20,
-    fontSize: 12,
-    color: '#999',
-    textAlign: 'center',
-  },
+  teste: { fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
 });
 
 export default LoginScreen;

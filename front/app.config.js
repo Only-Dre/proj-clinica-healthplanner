@@ -76,7 +76,7 @@ module.exports = {
       [
         'expo-notifications',
         {
-          color: '#007AFF',
+          color: '#0E7490',
         },
       ],
       [

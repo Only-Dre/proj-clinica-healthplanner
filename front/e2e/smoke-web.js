@@ -67,10 +67,10 @@ const NOME_MEDICO = 'Teste E2E ' + Date.now().toString(36);
       await page.getByPlaceholder(placeholder, { exact: true }).fill(valor);
     }
     dialogs.length = 0;
-    await page.getByText('✓ Concluir Cadastro').click();
+    await page.getByText('Concluir Cadastro').click();
     await page.getByText(NOME_MEDICO).waitFor({ timeout: 10000 });
     if (!dialogs.some((d) => d.includes('cadastrado com sucesso'))) throw new Error('alerta de sucesso não apareceu');
-    if (await page.getByText('✓ Concluir Cadastro').isVisible()) throw new Error('continuou no formulário');
+    if (await page.getByText('Concluir Cadastro').isVisible()) throw new Error('continuou no formulário');
   });
 
   await passo('exclusão de médico pede confirmação e remove', async () => {
@@ -101,7 +101,7 @@ const NOME_MEDICO = 'Teste E2E ' + Date.now().toString(36);
     await page.getByPlaceholder('(31) 99999-9999').fill('31900000000');
     await page.getByPlaceholder('email@exemplo.com').fill('p@e.com');
     dialogs.length = 0;
-    await page.getByText('✓ Concluir Cadastro').click();
+    await page.getByText('Concluir Cadastro').click();
     await page.waitForTimeout(2000);
     if (dialogs.length !== 1) throw new Error(`esperava 1 alerta, vieram ${dialogs.length}`);
   });

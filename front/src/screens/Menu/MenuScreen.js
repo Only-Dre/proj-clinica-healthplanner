@@ -1,74 +1,86 @@
-// src/screens/MenuScreen.js
-import React from 'react';
-import { View, Text, Image, StyleSheet, Button, ScrollView } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// Componente importado (BotaoMenu, de acordo com o princípio de componentes)
-import BotaoMenu from '../../components/BotaoMenu'; 
+import BotaoMenu from '../../components/BotaoMenu';
+import { useStorage } from '../../hooks/useStorage';
+import { cores, espaco, fonte, raio } from '../../theme';
 
-const Logo = require('../../../assets/logo.png')
-
-const IconeMedic = require('../../../assets/usuario-md.png')
-const IconePaciente = require('../../../assets/utilizador.png')
-const IconeConsulta = require('../../../assets/calendario.png')
+const Logo = require('../../../assets/logo.png');
 
 const MenuScreen = ({ navigation }) => {
+  const { getItem } = useStorage();
+  const [usuario, setUsuario] = useState(null);
+
+  useEffect(() => {
+    getItem('usuario').then((texto) => {
+      try {
+        setUsuario(texto ? JSON.parse(texto) : null);
+      } catch {
+        setUsuario(null);
+      }
+    });
+  }, []);
+
   return (
-    // Rolagem: os três botões grandes + localização não cabem em celulares pequenos,
-    // e o último ficava escondido atrás da barra de navegação do sistema.
     <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
-    <ScrollView contentContainerStyle={styles.container}>
-      <Image style={styles.logo} source={Logo} />
-      <Text style={styles.header}>Gerenciando sua Clínica</Text>
-      <View style={styles.btns}>
-        <Text>Escolha qual seção deseja iniciar.</Text>
-        <BotaoMenu
-          icone={IconeMedic}
-          titulo="Médico(a)s" 
-          onPress={() => navigation.navigate('Medicos')}
-        />
-     
-        <BotaoMenu
-          icone={IconePaciente} 
-          titulo="Pacientes" 
-          onPress={() => navigation.navigate('Pacientes')}
-        />
-    
-      
-        <BotaoMenu 
-          icone={IconeConsulta}
-          titulo="Consultas" 
-          onPress={() => navigation.navigate('Consultas')}
-        />
-        <View style={styles.localizacao}>
-          <Button
-            title="Localização da clínica"
+      <ScrollView contentContainerStyle={styles.conteudo}>
+        <View style={styles.cabecalho}>
+          <Image style={styles.logo} source={Logo} resizeMode="contain" />
+          <View style={styles.saudacao}>
+            <Text style={styles.ola}>Olá{usuario?.nome ? `, ${usuario.nome}` : ''}!</Text>
+            <Text style={styles.subtitulo}>Gerenciando sua Clínica</Text>
+          </View>
+        </View>
+
+        <Text style={styles.secao}>Escolha qual seção deseja iniciar.</Text>
+        <View style={styles.grid}>
+          <BotaoMenu
+            icone="medkit-outline"
+            titulo="Médico(a)s"
+            descricao="Cadastro e especialidades"
+            onPress={() => navigation.navigate('Medicos')}
+          />
+          <BotaoMenu
+            icone="people-outline"
+            titulo="Pacientes"
+            descricao="Fichas e contatos"
+            onPress={() => navigation.navigate('Pacientes')}
+          />
+          <BotaoMenu
+            icone="calendar-outline"
+            titulo="Consultas"
+            descricao="Agendar e cancelar"
+            onPress={() => navigation.navigate('Consultas')}
+          />
+          <BotaoMenu
+            icone="location-outline"
+            titulo="Localização"
+            descricao="Distância até a clínica"
             onPress={() => navigation.navigate('Localizacao')}
           />
         </View>
-      </View>
-      {/* A criação de interfaces gráficas da aplicação mobile baseadas em UX é uma capacidade técnica abordada [1] */}
-    </ScrollView>
+      </ScrollView>
     </SafeAreaView>
   );
 };
+
 const styles = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: '#fff' },
-  container: {flexGrow:1,flexDirection: 'column',
-    justifyContent: 'flex-start', // Começa do topo
-    padding: 20, // Aumentei o padding para dar um respiro lateral e no topo
-    backgroundColor: '#fff'},
-  localizacao: { marginTop: 10 },
-  logo: {
-    // Definimos a largura em relação ao contêiner
-    width:'50%',
-    // Altura fixa ou um percentual menor, já que flex:1 foi removido
-    height: 100, 
-    resizeMode: 'contain',
-    alignSelf: 'flex-start', // Alinha a imagem à esquerda ('left' não é valor válido)
-    marginBottom: 1, // Espaçamento entre o logo e o header
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  conteudo: { padding: espaco.lg, gap: espaco.lg },
+  cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.md,
+    backgroundColor: cores.superficie,
+    borderRadius: raio.lg,
+    padding: espaco.lg,
   },
-  header: { fontSize: 12, textAlign: 'left', fontWeight:'bold' },
-  btns : {marginTop:24}
+  logo: { width: 64, height: 64 },
+  saudacao: { flex: 1 },
+  ola: { fontSize: fonte.titulo, fontWeight: '700', color: cores.texto },
+  subtitulo: { fontSize: fonte.normal, color: cores.textoSuave, marginTop: 2 },
+  secao: { fontSize: fonte.normal, color: cores.textoSuave },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.md },
 });
 
 export default MenuScreen;

@@ -1,19 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import { useCallback, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import {
-  Image,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { alerta } from '../utils/alerta';
 import { buscarEnderecoPorCep } from '../services/cep';
+import { cores, espaco, fonte, raio } from '../theme';
+import Botao from './Botao';
+import CampoTexto from './CampoTexto';
+import { RodapeFormulario, TituloSecao } from './Formulario';
 
 const especialidades = ['Cardiologia', 'Pediatria', 'Dermatologia', 'Ginecologia', 'Neurologia', 'Oftalmologia', 'Clínica Geral'];
 
@@ -31,24 +26,7 @@ const initialMedicoState = {
   cep: '',
 };
 
-const ValidatedInput = ({ label, name, formData, errors, handleChange, ...props }) => (
-  <View style={formStyles.inputGroup}>
-    <Text style={formStyles.label}>{label}</Text>
-    <TextInput
-      style={[formStyles.input, errors?.[name] && formStyles.inputError]}
-      value={formData?.[name] || ''}
-      onChangeText={(text) => handleChange(name, text)}
-      placeholderTextColor="#aaa"
-      autoCorrect={false}
-      autoCapitalize="none"
-      {...props}
-    />
-    {errors?.[name] && <Text style={formStyles.errorText}>{errors[name]}</Text>}
-  </View>
-);
-
 const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
-  const insets = useSafeAreaInsets();
   // Inicializa uma vez apenas
   const [formData, setFormData] = useState(() => medico
     ? {
@@ -173,341 +151,162 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
     }
   }, [formData, validate, onSave]);
   
+  // Liga um CampoTexto ao estado do formulário e ao erro do campo.
+  const campo = (name) => ({
+    value: formData[name] || '',
+    onChangeText: (texto) => handleChange(name, texto),
+    erro: errors[name],
+  });
+
   return (
     <View style={styles.container}>
-      <ScrollView 
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.title}>{isEditing ? 'Editar Perfil' : 'Novo Cadastro'}</Text>
-
-        <TouchableOpacity
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <Pressable
           style={styles.photoPicker}
           onPress={handleCapturePhoto}
           disabled={salvando}
           accessibilityRole="button"
           accessibilityLabel="Adicionar ou alterar foto de perfil"
         >
-          <Image
-            source={formData.fotoUri ? { uri: formData.fotoUri } : require('../../assets/usuario-md.png')}
-            style={styles.photo}
-          />
+          <View>
+            <Image
+              source={formData.fotoUri ? { uri: formData.fotoUri } : require('../../assets/usuario-md.png')}
+              style={styles.photo}
+            />
+            <View style={styles.photoBadge}>
+              <Ionicons name="camera" size={18} color={cores.branco} />
+            </View>
+          </View>
           <Text style={styles.photoAction}>
             {formData.fotoUri ? 'Alterar foto de perfil' : 'Adicionar foto de perfil (opcional)'}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
 
-        <Text style={styles.sectionHeader}>👨‍⚕️ Profissional</Text>
-        <ValidatedInput 
-          label="Nome Completo" 
-          name="nome" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="Ana Maria da Silva" 
-        />
-        
-        <View style={formStyles.inputGroup}>
-          <Text style={formStyles.label}>Especialidade</Text>
-          <View style={[formStyles.pickerWrapper, errors.especialidade && formStyles.inputError]}>
+        <TituloSecao icone="medkit-outline" titulo="Profissional" />
+        <CampoTexto label="Nome Completo" placeholder="Ana Maria da Silva" autoCapitalize="words" {...campo('nome')} />
+
+        <View style={styles.grupo}>
+          <Text style={styles.label}>Especialidade</Text>
+          <View style={[styles.pickerWrapper, errors.especialidade && styles.pickerErro]}>
             <Picker
               selectedValue={formData.especialidade}
-              onValueChange={(itemValue) => handleChange('especialidade', itemValue)}
-              style={formStyles.picker}
+              onValueChange={(valor) => handleChange('especialidade', valor)}
+              style={styles.picker}
             >
-              {especialidades.map(esp => (
+              {especialidades.map((esp) => (
                 <Picker.Item key={esp} label={esp} value={esp} />
               ))}
             </Picker>
           </View>
-          {errors.especialidade && <Text style={formStyles.errorText}>{errors.especialidade}</Text>}
+          {errors.especialidade && <Text style={styles.erro}>{errors.especialidade}</Text>}
         </View>
 
-        <ValidatedInput 
-          label="CRM" 
-          name="crm" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="12345/MG" 
-        />
+        <CampoTexto label="CRM" placeholder="12345/MG" autoCapitalize="characters" {...campo('crm')} />
 
-        <Text style={styles.sectionHeader}>📱 Contatos</Text>
-        <ValidatedInput 
-          label="Email" 
-          name="email" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="email@exemplo.com" 
+        <TituloSecao icone="call-outline" titulo="Contatos" />
+        <CampoTexto
+          label="Email"
+          placeholder="email@exemplo.com"
           keyboardType="email-address"
+          autoCapitalize="none"
+          {...campo('email')}
         />
-        <ValidatedInput 
-          label="Telefone Celular" 
-          name="telefone" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="(31) 99999-9999" 
+        <CampoTexto
+          label="Telefone Celular"
+          placeholder="(31) 99999-9999"
           keyboardType="phone-pad"
+          {...campo('telefone')}
         />
 
-        <Text style={styles.sectionHeader}>🏢 Endereço Profissional</Text>
-        <ValidatedInput 
-          label="Logradouro" 
-          name="logradouro" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="Rua das Flores" 
-        />
-        
-        <View style={formStyles.row}>
-          <View style={formStyles.col50}>
-            <ValidatedInput 
-              label="Número" 
-              name="numero" 
-              formData={formData}
-              errors={errors}
-              handleChange={handleChange}
-              placeholder="Nº" 
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={formStyles.col50}>
-            <ValidatedInput 
-              label="Complemento" 
-              name="complemento" 
-              formData={formData}
-              errors={errors}
-              handleChange={handleChange}
-              placeholder="Apto/Sala"
-            />
-          </View>
+        <TituloSecao icone="business-outline" titulo="Endereço Profissional" />
+        <View style={styles.row}>
+          <CampoTexto
+            label="CEP"
+            placeholder="30123-456"
+            keyboardType="numeric"
+            maxLength={9}
+            style={styles.col}
+            {...campo('cep')}
+          />
+          <Botao
+            titulo="Buscar CEP"
+            icone="search"
+            variante="secundario"
+            onPress={handleBuscarCep}
+            carregando={buscandoCep}
+            disabled={salvando}
+            style={styles.cepBotao}
+          />
         </View>
+        {!!mensagemCep && <Text style={styles.cepFeedback}>{mensagemCep}</Text>}
 
-        <ValidatedInput 
-          label="Cidade" 
-          name="cidade" 
-          formData={formData}
-          errors={errors}
-          handleChange={handleChange}
-          placeholder="Belo Horizonte" 
-        />
-
-        <View style={formStyles.row}>
-          <View style={formStyles.col30}>
-            <ValidatedInput 
-              label="UF" 
-              name="uf" 
-              formData={formData}
-              errors={errors}
-              handleChange={handleChange}
-              placeholder="MG" 
-              maxLength={2}
-            />
-          </View>
-          <View style={formStyles.col70}>
-            <ValidatedInput 
-              label="CEP" 
-              name="cep" 
-              formData={formData}
-              errors={errors}
-              handleChange={handleChange}
-              placeholder="30123-456" 
-              keyboardType="numeric"
-              maxLength={9}
-            />
-          </View>
+        <CampoTexto label="Logradouro" placeholder="Rua das Flores" {...campo('logradouro')} />
+        <View style={styles.row}>
+          <CampoTexto label="Número" placeholder="Nº" keyboardType="numeric" style={styles.col} {...campo('numero')} />
+          <CampoTexto label="Complemento" placeholder="Apto/Sala" style={styles.col} {...campo('complemento')} />
         </View>
-        <TouchableOpacity
-          style={[formStyles.button, formStyles.cepButton, buscandoCep && formStyles.buttonDisabled]}
-          onPress={handleBuscarCep}
-          disabled={buscandoCep || salvando}
-        >
-          <Text style={formStyles.buttonText}>
-            {buscandoCep ? 'Buscando CEP...' : 'Buscar endereço pelo CEP'}
-          </Text>
-        </TouchableOpacity>
-        {!!mensagemCep && <Text style={formStyles.cepFeedback}>{mensagemCep}</Text>}
+        <View style={styles.row}>
+          <CampoTexto label="Cidade" placeholder="Belo Horizonte" style={styles.col3} {...campo('cidade')} />
+          <CampoTexto
+            label="UF"
+            placeholder="MG"
+            maxLength={2}
+            autoCapitalize="characters"
+            style={styles.col}
+            {...campo('uf')}
+          />
+        </View>
       </ScrollView>
 
-      <View style={[styles.buttonContainer, { paddingBottom: 10 + insets.bottom }]}>
-        <TouchableOpacity
-          style={[
-            formStyles.button, 
-            formStyles.saveButton, 
-            (salvando || buscandoCep) && formStyles.buttonDisabled
-          ]}
-          onPress={handleSubmit}
-          disabled={salvando || buscandoCep}
-          activeOpacity={0.8}
-        >
-          <Text style={formStyles.buttonText}>
-            {salvando ? '⏳ Salvando...' : '✓ ' + buttonTitle}
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[formStyles.button, formStyles.cancelButton]}
-          onPress={onCancel || (() => navigation.goBack())}
-          disabled={salvando}
-          activeOpacity={0.8}
-        >
-          <Text style={formStyles.buttonText}>✕ Cancelar</Text>
-        </TouchableOpacity>
-      </View>
+      <RodapeFormulario
+        tituloSalvar={buttonTitle}
+        onSalvar={handleSubmit}
+        onCancelar={onCancel || (() => navigation.goBack())}
+        salvando={salvando}
+        desabilitado={buscandoCep}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 24,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-    marginBottom: 24,
-    textAlign: 'center',
-    color: '#007AFF',
-  },
-  sectionHeader: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginTop: 20,
-    marginBottom: 12,
-    color: '#333',
-    borderBottomWidth: 2,
-    borderBottomColor: '#007AFF',
-    paddingBottom: 8,
-  },
-  photoPicker: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  photo: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: '#e8eef2',
-  },
-  photoAction: {
-    color: '#007AFF',
-    fontSize: 15,
-    fontWeight: '600',
-    marginTop: 10,
-  },
-  buttonContainer: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    flexDirection: 'row',
-    gap: 10,
-  },
-});
-
-const formStyles = StyleSheet.create({
-  inputGroup: { 
-    marginBottom: 14,
-  },
-  label: { 
-    fontSize: 13,
-    marginBottom: 6,
-    fontWeight: '600', 
-    color: '#333',
-  },
-  input: {
-    borderWidth: 1.5,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 15,
-    backgroundColor: '#fff',
-    height: 48,
-    color: '#333',
-  },
-  inputError: { 
-    borderColor: '#e74c3c', 
+  container: { flex: 1, backgroundColor: cores.fundo },
+  scrollContent: { padding: espaco.lg, paddingBottom: espaco.xl },
+  photoPicker: { alignItems: 'center', marginBottom: espaco.sm },
+  photo: { width: 120, height: 120, borderRadius: 60, backgroundColor: cores.primariaClara },
+  photoBadge: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: cores.primaria,
     borderWidth: 2,
-    backgroundColor: '#fadbd8',
+    borderColor: cores.branco,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  errorText: { 
-    fontSize: 11,
-    color: '#c0392b',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  col50: {
-    flex: 1,
-  },
-  col30: {
-    flex: 0.3,
-  },
-  col70: {
-    flex: 0.7,
-  },
+  photoAction: { color: cores.primaria, fontSize: fonte.normal, fontWeight: '600', marginTop: espaco.sm },
+  grupo: { marginBottom: espaco.md },
+  label: { fontSize: fonte.pequena, fontWeight: '600', color: cores.texto, marginBottom: espaco.xs + 2 },
   pickerWrapper: {
     borderWidth: 1.5,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    backgroundColor: '#fff',
-    height: 48,
+    borderColor: cores.borda,
+    borderRadius: raio.md,
+    backgroundColor: cores.superficie,
+    minHeight: 48,
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  picker: {
-    height: 48,
-    width: '100%',
-  },
-  button: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  saveButton: {
-    backgroundColor: '#007AFF',
-    shadowColor: '#007AFF',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  cancelButton: {
-    backgroundColor: '#95a5a6',
-  },
-  cepButton: {
-    backgroundColor: '#557b90',
-    marginBottom: 8,
-  },
-  cepFeedback: {
-    color: '#444',
-    fontSize: 13,
-    marginBottom: 8,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  pickerErro: { borderColor: cores.perigo },
+  picker: { minHeight: 46, width: '100%', borderWidth: 0, backgroundColor: 'transparent', color: cores.texto },
+  erro: { fontSize: 12, color: cores.perigo, marginTop: espaco.xs },
+  row: { flexDirection: 'row', gap: espaco.md, alignItems: 'flex-start' },
+  col: { flex: 1 },
+  col3: { flex: 3 },
+  cepBotao: { flex: 1, marginTop: 22 },
+  cepFeedback: { color: cores.textoSuave, fontSize: fonte.pequena, marginBottom: espaco.md },
 });
 
 export default MedicoForm;

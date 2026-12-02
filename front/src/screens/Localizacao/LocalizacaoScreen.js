@@ -1,14 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Botao from '../../components/Botao';
+import { AvisoErro, Carregando } from '../../components/Estados';
+import LinhaInfo from '../../components/LinhaInfo';
 import { obterPermissaoEPosicao } from '../../services/localizacao';
+import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
 const CLINICA = {
   latitude: -22.0175,
@@ -73,79 +71,94 @@ const LocalizacaoScreen = () => {
     : null;
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <Text style={styles.titulo}>Localização da clínica</Text>
-      <Text style={styles.endereco}>{CLINICA.endereco}</Text>
-
-      {carregando && (
-        <View style={styles.carregando}>
-          <ActivityIndicator size="large" />
-          <Text>Obtendo sua localização...</Text>
+    <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.conteudo}>
+        <View style={styles.cartao}>
+          <View style={styles.icone}>
+            <Ionicons name="business" size={26} color={cores.primaria} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.titulo}>Localização da clínica</Text>
+            <Text style={styles.endereco}>{CLINICA.endereco}</Text>
+          </View>
         </View>
-      )}
 
-      {erro && <Text style={styles.erro}>{erro}</Text>}
+        {carregando && <Carregando texto="Obtendo sua localização..." />}
 
-      {posicao && (
-        <View style={styles.resultado}>
-          <Text style={styles.distancia}>{formatarDistancia(distancia)}</Text>
-          <Text>
-            Distância em linha reta; o percurso real pode ser diferente.
-          </Text>
-          <Text>Tempo estimado a pé: cerca de {minutosCaminhando} min (5 km/h).</Text>
-          <Text>
-            {posicao.precisao == null
-              ? 'Precisão não informada pelo aparelho.'
-              : `Precisão indicada pelo aparelho: ±${Math.round(posicao.precisao)} m`}
-          </Text>
-        </View>
-      )}
+        {erro && <AvisoErro texto={erro} />}
 
-      {podeAbrirAjustes && (
-        <Button title="Abrir ajustes do aparelho" onPress={() => Linking.openSettings()} />
-      )}
+        {posicao && (
+          <View style={styles.cartaoDistancia}>
+            <Text style={styles.rotulo}>Você está a</Text>
+            <Text style={styles.distancia}>{formatarDistancia(distancia)}</Text>
+            <LinhaInfo
+              icone="walk-outline"
+              texto={`Cerca de ${minutosCaminhando} min a pé (5 km/h).`}
+            />
+            <LinhaInfo
+              icone="navigate-outline"
+              texto="Distância em linha reta; o percurso real pode ser diferente."
+            />
+            <LinhaInfo
+              icone="locate-outline"
+              texto={
+                posicao.precisao == null
+                  ? 'Precisão não informada pelo aparelho.'
+                  : `Precisão indicada pelo aparelho: ±${Math.round(posicao.precisao)} m`
+              }
+            />
+          </View>
+        )}
 
-      {!carregando && (
-        <Button title="Tentar novamente" onPress={buscarPosicao} />
-      )}
+        {podeAbrirAjustes && (
+          <Botao
+            titulo="Abrir ajustes do aparelho"
+            icone="settings-outline"
+            variante="contorno"
+            onPress={() => Linking.openSettings()}
+          />
+        )}
+
+        {!carregando && (
+          <Botao titulo="Tentar novamente" icone="refresh" variante="secundario" onPress={buscarPosicao} />
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: '#fff',
-    gap: 14,
-  },
-  titulo: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  endereco: {
-    fontSize: 16,
-    color: '#444',
-  },
-  carregando: {
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  conteudo: { flexGrow: 1, padding: espaco.lg, gap: espaco.lg },
+  flex: { flex: 1 },
+  cartao: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginVertical: 24,
+    gap: espaco.md,
+    backgroundColor: cores.superficie,
+    borderRadius: raio.lg,
+    padding: espaco.lg,
+    ...sombra,
   },
-  erro: {
-    color: '#9b2c2c',
+  icone: {
+    width: 48,
+    height: 48,
+    borderRadius: raio.md,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  resultado: {
-    gap: 10,
-    padding: 16,
-    backgroundColor: '#f2f7fa',
-    borderRadius: 10,
+  titulo: { fontSize: fonte.media, fontWeight: '700', color: cores.texto },
+  endereco: { fontSize: fonte.pequena, color: cores.textoSuave, marginTop: 2 },
+  cartaoDistancia: {
+    gap: espaco.sm,
+    padding: espaco.xl,
+    backgroundColor: cores.superficie,
+    borderRadius: raio.lg,
+    ...sombra,
   },
-  distancia: {
-    color: '#007AFF',
-    fontSize: 30,
-    fontWeight: '700',
-  },
+  rotulo: { fontSize: fonte.normal, color: cores.textoSuave },
+  distancia: { color: cores.primaria, fontSize: 40, fontWeight: '800', marginBottom: espaco.sm },
 });
 
 export default LocalizacaoScreen;

@@ -1,26 +1,28 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Botao from '../../components/Botao';
+import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
+import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
-import {
-  excluirConsultaMock,
-  listarConsultasMock,
-} from '../../services/consultas';
+import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
 import { cancelarLembreteConsulta } from '../../services/notificacoes';
-import {
-  irParaLogin,
-  listarMedicos,
-  listarPacientes,
-  sessaoExpirou,
-} from '../../services/api';
+import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
+import { cores, espaco, fonte, raio, sombra } from '../../theme';
+
+const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+// Bloco de data no canto do cartão ("15 / DEZ").
+const Data = ({ data }) => {
+  const [, mes, dia] = (data || '').split('-');
+  return (
+    <View style={styles.data}>
+      <Text style={styles.dataDia}>{dia || '--'}</Text>
+      <Text style={styles.dataMes}>{MESES[Number(mes) - 1] || ''}</Text>
+    </View>
+  );
+};
 
 const Consulta = ({ navigation }) => {
   const [consultas, setConsultas] = useState([]);
@@ -81,43 +83,53 @@ const Consulta = ({ navigation }) => {
     lista.find((item) => String(item.id) === String(id))?.nome || 'Não informado';
 
   if (carregando && consultas.length === 0) {
-    return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" />
-        <Text>Carregando consultas...</Text>
-      </View>
-    );
+    return <Carregando texto="Carregando consultas..." />;
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      {!!erro && (
-        <View style={styles.erroBox}>
-          <Text style={styles.erro}>{erro}</Text>
-          <Button title="Tentar novamente" onPress={carregarDados} />
-        </View>
-      )}
+    <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
       <FlatList
         data={consultas}
         keyExtractor={(consulta) => String(consulta.id)}
+        contentContainerStyle={styles.lista}
         onRefresh={carregarDados}
         refreshing={carregando}
+        ListHeaderComponent={
+          erro ? (
+            <View>
+              <AvisoErro texto={erro} />
+              <Botao titulo="Tentar novamente" icone="refresh" variante="secundario" onPress={carregarDados} />
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
-          !erro ? <Text style={styles.vazio}>Nenhuma consulta agendada.</Text> : null
+          !erro ? <ListaVazia icone="calendar-outline" texto="Nenhuma consulta agendada." /> : null
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Text style={styles.nome}>{nomePorId(pacientes, item.pacienteId)}</Text>
-            <Text>Médico(a): {nomePorId(medicos, item.medicoId)}</Text>
-            <Text>Data: {item.data} às {item.hora}</Text>
+            <View style={styles.cardTopo}>
+              <Data data={item.data} />
+              <View style={styles.cardInfo}>
+                <Text style={styles.nome}>{nomePorId(pacientes, item.pacienteId)}</Text>
+                <LinhaInfo icone="medkit-outline" texto={`Médico(a): ${nomePorId(medicos, item.medicoId)}`} />
+                <LinhaInfo icone="time-outline" texto={`Data: ${item.data} às ${item.hora}`} />
+              </View>
+            </View>
             <View style={styles.acoes}>
-              <Button
-                title="Editar"
+              <Botao
+                titulo="Editar"
+                icone="create-outline"
+                variante="secundario"
+                compacto
+                style={styles.acao}
                 onPress={() => navigation.navigate('ConsultaForm', { consulta: item })}
               />
-              <Button
-                title="Cancelar"
-                color="#c0392b"
+              <Botao
+                titulo="Cancelar"
+                icone="close-circle-outline"
+                variante="perigo"
+                compacto
+                style={styles.acao}
                 onPress={() => cancelarConsulta(item)}
               />
             </View>
@@ -125,8 +137,9 @@ const Consulta = ({ navigation }) => {
         )}
       />
       <View style={styles.rodape}>
-        <Button
-          title="Agendar consulta"
+        <Botao
+          titulo="Agendar consulta"
+          icone="add-circle-outline"
           onPress={() => navigation.navigate('ConsultaForm')}
         />
       </View>
@@ -135,48 +148,35 @@ const Consulta = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 12,
-    backgroundColor: '#f5f5f5',
-  },
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  erroBox: {
-    padding: 12,
-    gap: 8,
-  },
-  erro: {
-    color: '#a93226',
-  },
-  vazio: {
-    textAlign: 'center',
-    marginTop: 32,
-    color: '#555',
-  },
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  lista: { padding: espaco.lg, gap: espaco.sm },
   card: {
-    padding: 16,
-    marginVertical: 6,
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    gap: 6,
+    backgroundColor: cores.superficie,
+    borderRadius: raio.md,
+    padding: espaco.lg,
+    gap: espaco.md,
+    ...sombra,
   },
-  nome: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#007AFF',
+  cardTopo: { flexDirection: 'row', gap: espaco.md },
+  cardInfo: { flex: 1, gap: espaco.xs },
+  nome: { fontSize: fonte.media, fontWeight: '700', color: cores.texto },
+  data: {
+    width: 56,
+    paddingVertical: espaco.sm,
+    borderRadius: raio.md,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    alignSelf: 'flex-start',
   },
-  acoes: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: 8,
-  },
+  dataDia: { fontSize: fonte.titulo, fontWeight: '800', color: cores.primariaEscura },
+  dataMes: { fontSize: 12, fontWeight: '700', color: cores.primaria },
+  acoes: { flexDirection: 'row', gap: espaco.sm },
+  acao: { flex: 1 },
   rodape: {
-    paddingVertical: 10,
+    padding: espaco.lg,
+    backgroundColor: cores.superficie,
+    borderTopWidth: 1,
+    borderTopColor: cores.borda,
   },
 });
 
