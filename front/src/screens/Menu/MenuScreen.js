@@ -1,6 +1,7 @@
 // src/screens/MenuScreen.js
 import React from 'react';
-import { View, Text, Image, StyleSheet, Button } from 'react-native';
+import { View, Text, Image, StyleSheet, Button, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 // Componente importado (BotaoMenu, de acordo com o princípio de componentes)
 import BotaoMenu from '../../components/BotaoMenu'; 
 
@@ -12,8 +13,10 @@ const IconeConsulta = require('../../../assets/calendario.png')
 
 const MenuScreen = ({ navigation }) => {
   return (
-    <View style={styles.container}>
-      
+    // Rolagem: os três botões grandes + localização não cabem em celulares pequenos,
+    // e o último ficava escondido atrás da barra de navegação do sistema.
+    <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Image style={styles.logo} source={Logo} />
       <Text style={styles.header}>Gerenciando sua Clínica</Text>
       <View style={styles.btns}>
@@ -36,20 +39,25 @@ const MenuScreen = ({ navigation }) => {
           titulo="Consultas" 
           onPress={() => navigation.navigate('Consultas')}
         />
-        <Button
-          title="Localização da clínica"
-          onPress={() => navigation.navigate('Localizacao')}
-        />
+        <View style={styles.localizacao}>
+          <Button
+            title="Localização da clínica"
+            onPress={() => navigation.navigate('Localizacao')}
+          />
+        </View>
       </View>
       {/* A criação de interfaces gráficas da aplicação mobile baseadas em UX é uma capacidade técnica abordada [1] */}
-    </View>
+    </ScrollView>
+    </SafeAreaView>
   );
 };
 const styles = StyleSheet.create({
-  container: {flex:1,flexDirection: 'column', 
+  tela: { flex: 1, backgroundColor: '#fff' },
+  container: {flexGrow:1,flexDirection: 'column',
     justifyContent: 'flex-start', // Começa do topo
     padding: 20, // Aumentei o padding para dar um respiro lateral e no topo
     backgroundColor: '#fff'},
+  localizacao: { marginTop: 10 },
   logo: {
     // Definimos a largura em relação ao contêiner
     width:'50%',
@@ -60,7 +68,7 @@ const styles = StyleSheet.create({
     marginBottom: 1, // Espaçamento entre o logo e o header
   },
   header: { fontSize: 12, textAlign: 'left', fontWeight:'bold' },
-  btns : {marginTop:60, flex:1}
+  btns : {marginTop:24}
 });
 
 export default MenuScreen;

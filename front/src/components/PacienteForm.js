@@ -6,9 +6,8 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Platform,
-  SafeAreaView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { alerta } from '../utils/alerta';
 
 const initialPacienteState = {
@@ -36,6 +35,7 @@ const ValidatedInput = ({ label, name, formData, errors, handleChange, ...props 
 );
 
 const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
+  const insets = useSafeAreaInsets();
   // Inicializa uma vez apenas
   const [formData, setFormData] = useState(() => paciente ? { ...paciente } : initialPacienteState);
   const [errors, setErrors] = useState({});
@@ -89,7 +89,7 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
   }, [formData, validate, onSave]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -152,7 +152,7 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
         />
       </ScrollView>
 
-      <View style={styles.buttonContainer}>
+      <View style={[styles.buttonContainer, { paddingBottom: 10 + insets.bottom }]}>
         <TouchableOpacity
           style={[
             formStyles.button,
@@ -177,7 +177,7 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
           <Text style={formStyles.buttonText}>✕ Cancelar</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 120,
+    paddingBottom: 24,
   },
   title: {
     fontSize: 26,
@@ -208,10 +208,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: '#fff',
@@ -219,7 +215,6 @@ const styles = StyleSheet.create({
     borderTopColor: '#e0e0e0',
     flexDirection: 'row',
     gap: 10,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
   },
 });
 

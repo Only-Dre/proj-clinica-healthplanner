@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { obterPermissaoEPosicao } from '../../services/localizacao';
 
 const CLINICA = {
@@ -72,7 +73,7 @@ const LocalizacaoScreen = () => {
     : null;
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <Text style={styles.titulo}>Localização da clínica</Text>
       <Text style={styles.endereco}>{CLINICA.endereco}</Text>
 
@@ -107,7 +108,7 @@ const LocalizacaoScreen = () => {
       {!carregando && (
         <Button title="Tentar novamente" onPress={buscarPosicao} />
       )}
-    </View>
+    </SafeAreaView>
   );
 };
 

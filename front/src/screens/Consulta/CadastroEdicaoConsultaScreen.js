@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Button,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { alerta } from '../../utils/alerta';
 import { Picker } from '@react-native-picker/picker';
 import {
@@ -160,7 +162,10 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    // Rolagem + área segura: com o teclado aberto ou em celulares pequenos, os
+    // botões Salvar/Cancelar ficavam fora da tela ou atrás da barra do sistema.
+    <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.titulo}>
         {consultaOriginal ? 'Editar consulta' : 'Agendar consulta'}
       </Text>
@@ -229,13 +234,18 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
           disabled={salvando}
         />
       </View>
-    </View>
+    </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  tela: {
     flex: 1,
+    backgroundColor: '#fff',
+  },
+  container: {
+    flexGrow: 1,
     padding: 20,
     backgroundColor: '#fff',
   },
