@@ -1,13 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import { useCallback, useMemo, useState } from 'react';
-import * as ImagePicker from 'expo-image-picker';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { alerta } from '../utils/alerta';
 import { buscarEnderecoPorCep } from '../services/cep';
 import { cores, espaco, fonte, raio } from '../theme';
 import Botao from './Botao';
 import CampoTexto from './CampoTexto';
+import FotoPerfil from './FotoPerfil';
 import { RodapeFormulario, TituloSecao } from './Formulario';
 
 const especialidades = ['Cardiologia', 'Pediatria', 'Dermatologia', 'Ginecologia', 'Neurologia', 'Oftalmologia', 'Clínica Geral'];
@@ -77,42 +76,6 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
     return valid;
   }, [formData]);
 
-  const handleCapturePhoto = async () => {
-    try {
-      const permissao = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permissao.granted) {
-        alerta(
-          'Permissão de câmera necessária',
-          permissao.canAskAgain
-            ? 'Permita o acesso à câmera para fotografar o perfil do médico. A foto é opcional.'
-            : 'O acesso à câmera está bloqueado. Você pode habilitá-lo nos ajustes do aparelho. A foto é opcional.',
-          permissao.canAskAgain
-            ? [{ text: 'OK' }]
-            : [
-                { text: 'Agora não', style: 'cancel' },
-                { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-              ],
-        );
-        return;
-      }
-
-      const resultado = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (resultado.canceled) return;
-
-      const fotoUri = resultado.assets?.[0]?.uri;
-      if (fotoUri) {
-        setFormData((atual) => ({ ...atual, fotoUri }));
-      }
-    } catch {
-      alerta('Erro ao abrir a câmera', 'Não foi possível capturar a foto. Você ainda pode concluir o cadastro sem ela.');
-    }
-  };
-
   const handleBuscarCep = async () => {
     setBuscandoCep(true);
     setMensagemCep('');
@@ -161,26 +124,12 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <Pressable
-          style={styles.photoPicker}
-          onPress={handleCapturePhoto}
+        <FotoPerfil
+          fotoUri={formData.fotoUri}
+          onChange={(fotoUri) => handleChange('fotoUri', fotoUri)}
           disabled={salvando}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar ou alterar foto de perfil"
-        >
-          <View>
-            <Image
-              source={formData.fotoUri ? { uri: formData.fotoUri } : require('../../assets/usuario-md.png')}
-              style={styles.photo}
-            />
-            <View style={styles.photoBadge}>
-              <Ionicons name="camera" size={18} color={cores.branco} />
-            </View>
-          </View>
-          <Text style={styles.photoAction}>
-            {formData.fotoUri ? 'Alterar foto de perfil' : 'Adicionar foto de perfil (opcional)'}
-          </Text>
-        </Pressable>
+          quem="do médico"
+        />
 
         <TituloSecao icone="medkit-outline" titulo="Profissional" />
         <CampoTexto label="Nome Completo" placeholder="Ana Maria da Silva" autoCapitalize="words" {...campo('nome')} />
@@ -272,22 +221,6 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: cores.fundo },
   scrollContent: { padding: espaco.lg, paddingBottom: espaco.xl },
-  photoPicker: { alignItems: 'center', marginBottom: espaco.sm },
-  photo: { width: 120, height: 120, borderRadius: 60, backgroundColor: cores.primariaClara },
-  photoBadge: {
-    position: 'absolute',
-    right: 4,
-    bottom: 4,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: cores.primaria,
-    borderWidth: 2,
-    borderColor: cores.branco,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoAction: { color: cores.primaria, fontSize: fonte.normal, fontWeight: '600', marginTop: espaco.sm },
   grupo: { marginBottom: espaco.md },
   label: { fontSize: fonte.pequena, fontWeight: '600', color: cores.texto, marginBottom: espaco.xs + 2 },
   pickerWrapper: {

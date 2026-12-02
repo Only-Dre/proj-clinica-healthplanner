@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { alerta } from '../utils/alerta';
 import { cores, espaco } from '../theme';
 import CampoTexto from './CampoTexto';
+import FotoPerfil from './FotoPerfil';
 import { RodapeFormulario, TituloSecao } from './Formulario';
 
 const initialPacienteState = {
@@ -72,6 +73,13 @@ const PacienteForm = ({ paciente, onSave, onCancel, navigation }) => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+        <FotoPerfil
+          fotoUri={formData.fotoUri}
+          onChange={(fotoUri) => handleChange('fotoUri', fotoUri)}
+          disabled={salvando}
+          quem="do paciente"
+        />
+
         <TituloSecao icone="person-outline" titulo="Informações Pessoais" />
         <CampoTexto label="Nome Completo" placeholder="Lucas Pereira Silva" autoCapitalize="words" {...campo('nome')} />
         <CampoTexto label="CPF" placeholder="000.000.000-00" keyboardType="numeric" {...campo('cpf')} />
