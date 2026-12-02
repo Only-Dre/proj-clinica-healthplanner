@@ -74,6 +74,12 @@ module.exports = {
         },
       ],
       [
+        // Mapa da clínica. No Expo Go funciona sem chave; no APK o Google Maps
+        // exige GOOGLE_MAPS_API_KEY (variável secreta do EAS, nunca no .env.example).
+        'react-native-maps',
+        { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY },
+      ],
+      [
         'expo-notifications',
         {
           color: '#0E7490',

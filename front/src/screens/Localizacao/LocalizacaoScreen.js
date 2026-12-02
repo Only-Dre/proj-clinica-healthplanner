@@ -5,14 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Botao from '../../components/Botao';
 import { AvisoErro, Carregando } from '../../components/Estados';
 import LinhaInfo from '../../components/LinhaInfo';
+import MapaClinica from '../../components/MapaClinica';
+import { CLINICA, urlRotaClinica } from '../../config/clinica';
 import { obterPermissaoEPosicao } from '../../services/localizacao';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
-
-const CLINICA = {
-  latitude: -22.0175,
-  longitude: -47.8909,
-  endereco: 'Centro de São Carlos - SP (referência temporária fictícia)',
-};
 
 const calcularDistanciaMetros = (latitude, longitude) => {
   const radianos = (graus) => (graus * Math.PI) / 180;
@@ -82,6 +78,13 @@ const LocalizacaoScreen = () => {
             <Text style={styles.endereco}>{CLINICA.endereco}</Text>
           </View>
         </View>
+
+        <MapaClinica mostrarUsuario={!!posicao} />
+        <Botao
+          titulo="Abrir rota no app de mapas"
+          icone="navigate"
+          onPress={() => Linking.openURL(urlRotaClinica())}
+        />
 
         {carregando && <Carregando texto="Obtendo sua localização..." />}
 
