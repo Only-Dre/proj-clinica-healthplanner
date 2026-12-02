@@ -70,7 +70,7 @@ const MenuScreen = ({ navigation }) => {
           <BotaoMenu
             icone="medkit-outline"
             titulo="Médico(a)s"
-            descricao="Cadastro e especialidades"
+            descricao="Cadastro e contatos"
             onPress={() => navigation.navigate('Medicos')}
           />
           <BotaoMenu
@@ -84,6 +84,18 @@ const MenuScreen = ({ navigation }) => {
             titulo="Consultas"
             descricao="Agendar e cancelar"
             onPress={() => navigation.navigate('Consultas')}
+          />
+          <BotaoMenu
+            icone="ribbon-outline"
+            titulo="Especialidades"
+            descricao="Áreas de atendimento"
+            onPress={() => navigation.navigate('Especialidades')}
+          />
+          <BotaoMenu
+            icone="time-outline"
+            titulo="Horários"
+            descricao="Agenda semanal dos médicos"
+            onPress={() => navigation.navigate('Horarios')}
           />
           <BotaoMenu
             icone="location-outline"

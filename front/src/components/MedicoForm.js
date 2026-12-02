@@ -1,19 +1,21 @@
 import { Picker } from '@react-native-picker/picker';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { alerta } from '../utils/alerta';
 import { buscarEnderecoPorCep } from '../services/cep';
+import { listarEspecialidades } from '../services/consultas';
 import { cores, espaco, fonte, raio } from '../theme';
 import Botao from './Botao';
 import CampoTexto from './CampoTexto';
 import FotoPerfil from './FotoPerfil';
 import { RodapeFormulario, TituloSecao } from './Formulario';
 
-const especialidades = ['Cardiologia', 'Pediatria', 'Dermatologia', 'Ginecologia', 'Neurologia', 'Oftalmologia', 'Clínica Geral'];
+// Usada enquanto a lista do servidor não chega (ou se ele estiver fora do ar).
+const ESPECIALIDADES_PADRAO = ['Cardiologia', 'Pediatria', 'Dermatologia', 'Ginecologia', 'Neurologia', 'Oftalmologia', 'Clínica Geral'];
 
 const initialMedicoState = {
   nome: '',
-  especialidade: especialidades[0],
+  especialidade: ESPECIALIDADES_PADRAO[0],
   crm: '',
   email: '',
   telefone: '',
@@ -36,6 +38,20 @@ const MedicoForm = ({ medico, onSave, onCancel, navigation }) => {
       }
     : initialMedicoState);
   const [errors, setErrors] = useState({});
+  const [especialidadesServidor, setEspecialidadesServidor] = useState(null);
+
+  useEffect(() => {
+    listarEspecialidades()
+      .then((lista) => setEspecialidadesServidor(lista.map((e) => e.nome)))
+      .catch(() => setEspecialidadesServidor(null));
+  }, []);
+
+  // Garante que a especialidade atual do médico apareça mesmo se não estiver na lista.
+  const especialidades = useMemo(() => {
+    const lista = especialidadesServidor?.length ? especialidadesServidor : ESPECIALIDADES_PADRAO;
+    const atual = formData.especialidade;
+    return atual && !lista.includes(atual) ? [atual, ...lista] : lista;
+  }, [especialidadesServidor, formData.especialidade]);
   const [salvando, setSalvando] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [mensagemCep, setMensagemCep] = useState('');
