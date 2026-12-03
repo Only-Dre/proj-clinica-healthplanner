@@ -2,68 +2,128 @@ package br.com.healthplanner.back;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
 class CrudControllerTest {
 
     @LocalServerPort
     private int port;
 
+    private ApiCliente api;
+
+    @BeforeEach
+    void entrar() throws Exception {
+        api = new ApiCliente(port).entrar("recepcao@clinica.com", "clinica123");
+    }
+
     @Test
     void deveGerenciarMedico() throws Exception {
-        HttpClient client = HttpClient.newHttpClient();
+        HttpResponse<String> criado = api.enviar("POST", "/medicos",
+                "{\"nome\":\"Dra. Ana\",\"especialidade\":\"Cardiologia\",\"crm\":\"99999/MG\",\"email\":\"ana@clinica.com\",\"telefone\":\"(31)99999-0000\",\"endereco\":\"Rua A, 10\",\"fotoUri\":\"file:///foto.jpg\"}");
+        assertThat(criado.statusCode()).isEqualTo(201);
+        String id = ApiCliente.campo(criado.body(), "id");
 
-        HttpRequest criar = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + "/medicos"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        "{\"nome\":\"Dr. João\",\"especialidade\":\"Cardiologia\",\"crm\":\"12345/MG\",\"email\":\"joao@clinica.com\",\"telefone\":\"(31)99999-0000\",\"endereco\":\"Rua A, 10\"}"))
-                .build();
+        HttpResponse<String> editado = api.enviar("PUT", "/medicos/" + id,
+                "{\"id\":" + id + ",\"nome\":\"Dra. Ana Lima\",\"especialidade\":\"Pediatria\"}");
+        assertThat(editado.statusCode()).isEqualTo(200);
+        assertThat(editado.body()).contains("Dra. Ana Lima");
 
-        HttpResponse<String> respostaCriacao = client.send(criar, HttpResponse.BodyHandlers.ofString());
-        assertThat(respostaCriacao.statusCode()).isEqualTo(200);
-        assertThat(respostaCriacao.body()).contains("Dr. João");
+        assertThat(api.get("/medicos").body()).contains("Dra. Ana Lima");
+        assertThat(api.enviar("DELETE", "/medicos/" + id, null).statusCode()).isEqualTo(204);
+        assertThat(api.enviar("DELETE", "/medicos/" + id, null).statusCode()).isEqualTo(404);
+    }
 
-        HttpRequest listar = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + "/medicos"))
-                .GET()
-                .build();
+    @Test
+    void deveValidarCamposObrigatoriosDoPaciente() throws Exception {
+        HttpResponse<String> resposta = api.enviar("POST", "/pacientes", "{\"nome\":\"Sem CPF\"}");
 
-        HttpResponse<String> respostaLista = client.send(listar, HttpResponse.BodyHandlers.ofString());
-        assertThat(respostaLista.statusCode()).isEqualTo(200);
-        assertThat(respostaLista.body()).contains("Dr. João");
+        assertThat(resposta.statusCode()).isEqualTo(400);
+        assertThat(ApiCliente.campo(resposta.body(), "erro")).isEqualTo("Nome e CPF são obrigatórios.");
     }
 
     @Test
     void deveGerenciarPaciente() throws Exception {
-        HttpClient client = HttpClient.newHttpClient();
+        HttpResponse<String> criado = api.enviar("POST", "/pacientes",
+                "{\"nome\":\"Maria\",\"cpf\":\"123.456.789-00\",\"dataNascimento\":\"1995-07-15\",\"telefone\":\"(31)98888-1111\",\"email\":\"maria@email.com\"}");
+        assertThat(criado.statusCode()).isEqualTo(201);
+        assertThat(api.get("/pacientes").body()).contains("Maria");
+    }
 
-        HttpRequest criar = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + "/pacientes"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        "{\"nome\":\"Maria\",\"cpf\":\"123.456.789-00\",\"dataNascimento\":\"1995-07-15\",\"telefone\":\"(31)98888-1111\",\"email\":\"maria@email.com\"}"))
-                .build();
+    @Test
+    void naoDeveAgendarDuasConsultasNoMesmoHorarioDoMedico() throws Exception {
+        String data = LocalDate.now().plusDays(10).toString();
+        String consulta = "{\"medicoId\":2,\"pacienteId\":1,\"data\":\"" + data + "\",\"hora\":\"10:00\"}";
 
-        HttpResponse<String> respostaCriacao = client.send(criar, HttpResponse.BodyHandlers.ofString());
-        assertThat(respostaCriacao.statusCode()).isEqualTo(200);
-        assertThat(respostaCriacao.body()).contains("Maria");
+        HttpResponse<String> primeira = api.enviar("POST", "/consultas", consulta);
+        assertThat(primeira.statusCode()).isEqualTo(201);
+        assertThat(ApiCliente.campo(primeira.body(), "medicoNome")).isEqualTo("Antônio de Oliveira");
+        String id = ApiCliente.campo(primeira.body(), "id");
 
-        HttpRequest listar = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + "/pacientes"))
-                .GET()
-                .build();
+        HttpResponse<String> segunda = api.enviar("POST", "/consultas",
+                "{\"medicoId\":2,\"pacienteId\":2,\"data\":\"" + data + "\",\"hora\":\"10:00\"}");
+        assertThat(segunda.statusCode()).isEqualTo(409);
 
-        HttpResponse<String> respostaLista = client.send(listar, HttpResponse.BodyHandlers.ofString());
-        assertThat(respostaLista.statusCode()).isEqualTo(200);
-        assertThat(respostaLista.body()).contains("Maria");
+        // o app regrava a consulta para guardar o ID do lembrete
+        HttpResponse<String> comLembrete = api.enviar("PUT", "/consultas/" + id,
+                "{\"id\":" + id + ",\"medicoId\":2,\"pacienteId\":1,\"data\":\"" + data
+                        + "\",\"hora\":\"10:00\",\"notificationId\":\"abc-123\",\"lembreteMinutos\":15}");
+        assertThat(comLembrete.statusCode()).isEqualTo(200);
+        assertThat(comLembrete.body()).contains("abc-123");
+        assertThat(ApiCliente.campo(comLembrete.body(), "lembreteMinutos")).isEqualTo("15");
+
+        // médico com consulta futura não pode ser excluído
+        assertThat(api.enviar("DELETE", "/medicos/2", null).statusCode()).isEqualTo(409);
+        assertThat(api.enviar("DELETE", "/consultas/" + id, null).statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void naoDeveAgendarConsultaNoPassado() throws Exception {
+        HttpResponse<String> resposta = api.enviar("POST", "/consultas",
+                "{\"medicoId\":1,\"pacienteId\":1,\"data\":\"2020-01-01\",\"hora\":\"10:00\"}");
+
+        assertThat(resposta.statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void deveAceitarConsultaAteUmAnoEDepoisNao() throws Exception {
+        String umAno = LocalDate.now().plusYears(1).toString();
+        HttpResponse<String> noLimite = api.enviar("POST", "/consultas",
+                "{\"medicoId\":3,\"pacienteId\":3,\"data\":\"" + umAno + "\",\"hora\":\"14:00\"}");
+        assertThat(noLimite.statusCode()).isEqualTo(201);
+        api.enviar("DELETE", "/consultas/" + ApiCliente.campo(noLimite.body(), "id"), null);
+
+        String depois = LocalDate.now().plusYears(1).plusDays(1).toString();
+        HttpResponse<String> passou = api.enviar("POST", "/consultas",
+                "{\"medicoId\":3,\"pacienteId\":3,\"data\":\"" + depois + "\",\"hora\":\"14:00\"}");
+        assertThat(passou.statusCode()).isEqualTo(400);
+        assertThat(ApiCliente.campo(passou.body(), "erro")).contains("1 ano");
+    }
+
+    @Test
+    void deveRecusarHorarioEmConflito() throws Exception {
+        // médico 1 já atende Segunda-feira 08:00–12:00 (dados iniciais)
+        HttpResponse<String> resposta = api.enviar("POST", "/horarios",
+                "{\"medicoId\":1,\"diaSemana\":\"Segunda-feira\",\"horaInicio\":\"11:00\",\"horaFim\":\"13:00\"}");
+
+        assertThat(resposta.statusCode()).isEqualTo(409);
+        assertThat(ApiCliente.campo(resposta.body(), "erro")).startsWith("Conflita com Segunda-feira");
+    }
+
+    @Test
+    void deveListarEspecialidadesEmOrdemENaoDuplicar() throws Exception {
+        String lista = api.get("/especialidades").body();
+        assertThat(lista.indexOf("Cardiologia")).isLessThan(lista.indexOf("Pediatria"));
+
+        HttpResponse<String> duplicada = api.enviar("POST", "/especialidades", "{\"nome\":\"cardiologia\"}");
+        assertThat(duplicada.statusCode()).isEqualTo(409);
     }
 }

@@ -11,3 +11,6 @@
 *.key
 google-services.json
 GoogleService-Info.plist
+
+# Banco H2 da API quando ela é iniciada pela IDE a partir da raiz
+/data/
