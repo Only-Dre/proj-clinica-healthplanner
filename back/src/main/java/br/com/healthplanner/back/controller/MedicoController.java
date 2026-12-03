@@ -5,6 +5,8 @@ import static br.com.healthplanner.back.exception.Validacao.invalido;
 import static br.com.healthplanner.back.exception.Validacao.naoEncontrado;
 import static br.com.healthplanner.back.exception.Validacao.vazio;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -21,7 +23,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.healthplanner.back.auth.config.Acesso;
+import br.com.healthplanner.back.model.Consulta;
 import br.com.healthplanner.back.model.Medico;
+import br.com.healthplanner.back.model.Usuario;
 import br.com.healthplanner.back.repository.ConsultaRepository;
 import br.com.healthplanner.back.repository.HorarioRepository;
 import br.com.healthplanner.back.repository.MedicoRepository;
@@ -30,16 +35,22 @@ import br.com.healthplanner.back.repository.MedicoRepository;
 @RequestMapping("/medicos")
 public class MedicoController {
 
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("100000");
+
     private final MedicoRepository medicos;
     private final HorarioRepository horarios;
     private final ConsultaRepository consultas;
+    private final Acesso acesso;
 
-    public MedicoController(MedicoRepository medicos, HorarioRepository horarios, ConsultaRepository consultas) {
+    public MedicoController(MedicoRepository medicos, HorarioRepository horarios, ConsultaRepository consultas,
+            Acesso acesso) {
         this.medicos = medicos;
         this.horarios = horarios;
         this.consultas = consultas;
+        this.acesso = acesso;
     }
 
+    // Todos os perfis leem: o paciente vê nome, especialidade e valor de quem o atende
     @GetMapping
     public List<Medico> listar() {
         return medicos.findAll(Sort.by("id"));
@@ -60,16 +71,35 @@ public class MedicoController {
 
     @PutMapping("/{id}")
     public Medico atualizar(@PathVariable Long id, @RequestBody Medico medico) {
-        if (!medicos.existsById(id)) throw naoEncontrado("Médico não encontrado.");
+        Medico atual = medicos.findById(id).orElseThrow(() -> naoEncontrado("Médico não encontrado."));
         validar(medico);
         medico.setId(id);
+        // O formulário da recepção não edita o preço: sem valor no corpo, mantém o atual
+        if (medico.getValorConsulta() == null) medico.setValorConsulta(atual.getValorConsulta());
+        return medicos.save(medico);
+    }
+
+    // O próprio médico (ou a recepção) define o preço da consulta.
+    @PutMapping("/{id}/valor-consulta")
+    public Medico definirValor(@PathVariable Long id, @RequestBody Medico corpo) {
+        Medico medico = medicos.findById(id).orElseThrow(() -> naoEncontrado("Médico não encontrado."));
+        Usuario usuario = acesso.atual();
+        if (usuario.temPerfil(Acesso.MEDICO) && !id.equals(usuario.getMedicoId())) {
+            throw Acesso.proibido();
+        }
+        BigDecimal valor = corpo.getValorConsulta();
+        if (valor == null || valor.signum() <= 0 || valor.compareTo(VALOR_MAXIMO) > 0) {
+            throw invalido("Informe um valor maior que zero e até R$ 100.000,00.");
+        }
+        medico.setValorConsulta(valor.setScale(2, RoundingMode.HALF_UP));
         return medicos.save(medico);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         if (!medicos.existsById(id)) throw naoEncontrado("Médico não encontrado.");
-        if (consultas.existsByMedicoIdAndDataGreaterThanEqual(id, LocalDate.now().toString())) {
+        if (consultas.existsByMedicoIdAndDataGreaterThanEqualAndStatusNot(id, LocalDate.now().toString(),
+                Consulta.CANCELADA)) {
             throw conflito("Este médico tem consultas agendadas. Cancele-as antes de excluir o cadastro.");
         }
         horarios.deleteByMedicoId(id);

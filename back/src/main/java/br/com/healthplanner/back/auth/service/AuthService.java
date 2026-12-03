@@ -57,6 +57,7 @@ public class AuthService {
     }
 
     private UsuarioResponse paraResposta(Usuario usuario) {
-        return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil());
+        return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(),
+                usuario.getMedicoId(), usuario.getPacienteId());
     }
 }

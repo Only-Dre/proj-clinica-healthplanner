@@ -21,7 +21,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.healthplanner.back.auth.config.Acesso;
+import br.com.healthplanner.back.model.Consulta;
 import br.com.healthplanner.back.model.Paciente;
+import br.com.healthplanner.back.model.Usuario;
 import br.com.healthplanner.back.repository.ConsultaRepository;
 import br.com.healthplanner.back.repository.PacienteRepository;
 
@@ -31,19 +34,40 @@ public class PacienteController {
 
     private final PacienteRepository pacientes;
     private final ConsultaRepository consultas;
+    private final Acesso acesso;
 
-    public PacienteController(PacienteRepository pacientes, ConsultaRepository consultas) {
+    public PacienteController(PacienteRepository pacientes, ConsultaRepository consultas, Acesso acesso) {
         this.pacientes = pacientes;
         this.consultas = consultas;
+        this.acesso = acesso;
     }
 
+    // Recepção: todos. Médico: só quem ele atendeu ou vai atender. Paciente: só ele mesmo.
     @GetMapping
     public List<Paciente> listar() {
+        Usuario usuario = acesso.atual();
+        if (usuario.temPerfil(Acesso.MEDICO)) {
+            if (usuario.getMedicoId() == null) return List.of();
+            return pacientes.findAllById(consultas.pacientesDoMedico(usuario.getMedicoId())).stream()
+                    .sorted((a, b) -> a.getNome().compareToIgnoreCase(b.getNome()))
+                    .toList();
+        }
+        if (usuario.temPerfil(Acesso.PACIENTE)) {
+            return usuario.getPacienteId() == null
+                    ? List.of()
+                    : pacientes.findById(usuario.getPacienteId()).stream().toList();
+        }
         return pacientes.findAll(Sort.by("id"));
     }
 
     @GetMapping("/{id}")
     public Paciente buscar(@PathVariable Long id) {
+        Usuario usuario = acesso.atual();
+        boolean permitido = usuario.temPerfil(Acesso.RECEPCAO)
+                || (usuario.temPerfil(Acesso.PACIENTE) && id.equals(usuario.getPacienteId()))
+                || (usuario.temPerfil(Acesso.MEDICO) && usuario.getMedicoId() != null
+                        && consultas.existsByMedicoIdAndPacienteId(usuario.getMedicoId(), id));
+        if (!permitido) throw Acesso.proibido();
         return pacientes.findById(id).orElseThrow(() -> naoEncontrado("Paciente não encontrado."));
     }
 
@@ -66,7 +90,8 @@ public class PacienteController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         if (!pacientes.existsById(id)) throw naoEncontrado("Paciente não encontrado.");
-        if (consultas.existsByPacienteIdAndDataGreaterThanEqual(id, LocalDate.now().toString())) {
+        if (consultas.existsByPacienteIdAndDataGreaterThanEqualAndStatusNot(id, LocalDate.now().toString(),
+                Consulta.CANCELADA)) {
             throw conflito("Este paciente tem consultas agendadas. Cancele-as antes de excluir o cadastro.");
         }
         pacientes.deleteById(id);

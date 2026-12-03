@@ -1,5 +1,6 @@
 package br.com.healthplanner.back.auth.config;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -25,6 +26,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import br.com.healthplanner.back.auth.filter.JwtFilter;
 import br.com.healthplanner.back.repository.UsuarioRepository;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @EnableWebSecurity
@@ -40,14 +42,18 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/login", "/logout", "/error").permitAll()
-                .anyRequest().authenticated())
-            .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> {
-                // Mesmo formato dos outros erros; o app trata 401 como sessão expirada
-                response.setStatus(401);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                response.getWriter().write("{\"erro\":\"Token ausente ou inválido.\"}");
-            }))
+                // Leitura: qualquer perfil logado; os controllers filtram o que médico e paciente veem
+                .requestMatchers(HttpMethod.GET, "/**").authenticated()
+                // O médico define o preço da própria consulta (o controller confere se é ele)
+                .requestMatchers(HttpMethod.PUT, "/medicos/*/valor-consulta").hasAnyRole("RECEPCAO", "MEDICO")
+                // Cadastros, agendamentos, horários e especialidades: só a recepção altera
+                .anyRequest().hasRole("RECEPCAO"))
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((request, response, ex) ->
+                    // Mesmo formato dos outros erros; o app trata 401 como sessão expirada
+                    escreverErro(response, 401, "Token ausente ou inválido."))
+                .accessDeniedHandler((request, response, ex) ->
+                    escreverErro(response, 403, "Seu perfil não tem permissão para esta ação.")))
             .addFilterBefore(new JwtFilter(jwtUtil, tokensRevogados), UsernamePasswordAuthenticationFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
@@ -55,6 +61,13 @@ public class SecurityConfig {
             .logout(AbstractHttpConfigurer::disable);
 
         return http.build();
+    }
+
+    private static void escreverErro(HttpServletResponse response, int status, String mensagem) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write("{\"erro\":\"" + mensagem + "\"}");
     }
 
     // O app roda no navegador (expo web) em outra porta, então precisa de CORS.
