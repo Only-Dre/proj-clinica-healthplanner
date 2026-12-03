@@ -8,7 +8,7 @@ Cada tarefa traz os passos, o que aparece na tela e o que fazer se algo der erra
 ## Sumário
 
 1. [Antes de começar](#1-antes-de-começar)
-2. [Entrar no aplicativo](#2-entrar-no-aplicativo)
+2. [Entrar no aplicativo](#2-entrar-no-aplicativo) (e o que cada perfil vê)
 3. [Entrar com digital ou rosto](#3-entrar-com-digital-ou-rosto)
 4. [Médicos](#4-médicos)
 5. [Pacientes](#5-pacientes)
@@ -45,8 +45,7 @@ Você vai precisar de:
 4. Toque em **Entrar com e-mail e senha**.
 
 **O que aparece:** o menu do **HealthPlanner**, com uma saudação com o seu nome e os cartões
-**Médico(a)s**, **Pacientes**, **Consultas**, **Agenda do médico**, **Especialidades**,
-**Horários** e **Localização**.
+do seu perfil (veja a seção 2.2).
 
 **Se der errado:**
 
@@ -56,7 +55,15 @@ Você vai precisar de:
 | "Não foi possível conectar ao servidor." | Confira se o celular está no Wi-Fi da clínica. Se estiver, avise a equipe técnica: o computador da clínica pode estar desligado. |
 | "Tempo limite de 8s excedido." | A rede está lenta. Espere alguns segundos e tente de novo. |
 
-Para os testes em aula, use o e-mail **recepcao@clinica.com** e a senha **clinica123**.
+Para os testes em aula, use os botões **Recepção**, **Médico** ou **Paciente** do quadro
+**Acesso rápido · somente para testes**, embaixo do formulário: eles entram direto na conta de
+teste daquele perfil. As contas são:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Recepção | recepcao@clinica.com | clinica123 |
+| Médico (Dr. João de Oliveira) | joao@clinica.com | medico123 |
+| Paciente (Lucas Pereira) | lucas@exemplo.com | paciente123 |
 
 ### 2.1 Sair do aplicativo
 
@@ -65,6 +72,17 @@ Para os testes em aula, use o e-mail **recepcao@clinica.com** e a senha **clinic
 
 **O que aparece:** a tela de entrada. O acesso salvo no celular é apagado, então a digital ou
 o rosto não abrem mais a sessão: será preciso entrar de novo com e-mail e senha.
+
+### 2.2 O que cada perfil vê
+
+| Perfil | Cartões no menu | O que pode fazer |
+|---|---|---|
+| **Recepção** | Médico(a)s, Pacientes, Consultas, Agenda do médico, Especialidades, Horários, Localização | Tudo: cadastrar, agendar, remarcar e cancelar |
+| **Médico** | Minha agenda, Meus pacientes, Valor da consulta, Localização | Ver a própria agenda, os pacientes que atende e o histórico deles, e definir o preço da consulta (seção 9) |
+| **Paciente** | Minhas consultas, Localização | Ver as próprias consultas e o histórico (seção 6.4) |
+
+Médico e paciente não conseguem alterar cadastros nem agendar. Se tentarem por outro caminho,
+o sistema responde "Seu perfil não tem permissão para esta ação."
 
 ---
 
@@ -171,6 +189,9 @@ No menu, toque em **Pacientes**.
 **O que aparece:** só os pacientes que combinam. Se não houver nenhum, aparece "Nenhum
 paciente encontrado."
 
+Para ver todas as consultas de um paciente (próximas, realizadas e canceladas), toque em
+**Histórico** no cartão dele.
+
 ### 5.2 Cadastrar um paciente
 
 1. Toque em **Cadastrar Novo Paciente**.
@@ -260,11 +281,27 @@ apagado, se você escolher **Sem lembrete**).
 1. Toque em **Cancelar** na consulta.
 2. Confirme tocando em **Cancelar consulta**.
 
-**O que aparece:** a consulta some da lista e o lembrete dela é apagado. Se o celular tiver
-chip, o aplicativo oferece **avisar o paciente por SMS** do cancelamento, do mesmo jeito que no
-agendamento.
-**Se der errado:** se tocou sem querer, toque em **Voltar** na pergunta. Se aparecer "Não foi
-possível cancelar", tente de novo em alguns segundos.
+**O que aparece:** a consulta some da lista, o horário fica livre para outro agendamento e o
+lembrete dela é apagado. Ela **não é apagada**: continua no histórico do paciente e do médico
+como **Cancelada**. Se o celular tiver chip, o aplicativo oferece **avisar o paciente por SMS**
+do cancelamento, do mesmo jeito que no agendamento.
+**Se der errado:** se tocou sem querer, toque em **Voltar** na pergunta. "Consultas que já
+aconteceram não podem ser canceladas." aparece para consultas cujo horário já passou. Se
+aparecer "Não foi possível cancelar", tente de novo em alguns segundos.
+
+### 6.4 Minhas consultas (paciente)
+
+1. Entre com o acesso de **paciente**.
+2. No menu, toque em **Minhas consultas**.
+
+**O que aparece:** duas partes.
+
+- **Próximas:** as consultas marcadas, da mais perto para a mais longe.
+- **Histórico:** as que já aconteceram (**Realizada**) e as canceladas (**Cancelada**), da mais
+  recente para a mais antiga.
+
+Cada consulta mostra o médico, a especialidade, a data, a hora e o valor. Para marcar,
+remarcar ou cancelar, fale com a recepção.
 
 ---
 
@@ -337,7 +374,28 @@ informação para ninguém.
    médico na lista do topo.
 
 **O que aparece:** os horários de atendimento da semana e as próximas consultas, separadas
-por dia, com a hora e o nome do paciente. Consultas que já passaram não aparecem.
+por dia, com a hora e o nome do paciente. Consultas que já passaram e canceladas não aparecem.
+
+### 9.1 Meus pacientes (médico)
+
+1. No menu, toque em **Meus pacientes**.
+
+**O que aparece:** só os pacientes que já tiveram ou têm consulta marcada com você, com
+contatos. Toque em **Histórico** para ver todas as consultas daquele paciente com você,
+inclusive as canceladas. Não há botões de cadastrar, editar ou excluir: isso é com a recepção.
+
+### 9.2 Valor da consulta (médico)
+
+1. No menu, toque em **Valor da consulta**.
+2. Digite o valor, por exemplo **250,00**.
+3. Toque em **Salvar valor**.
+
+**O que aparece:** "Valor salvo" e o novo **Valor atual**. O valor aparece para a recepção ao
+agendar e fica gravado em cada consulta marcada a partir de agora. Consultas já marcadas
+mantêm o valor combinado; as marcadas antes de existir um valor mostram "Valor não definido".
+
+**Se der errado:** "Informe um valor maior que zero" — digite só números, com vírgula para os
+centavos.
 
 ---
 

@@ -64,7 +64,7 @@ Ensino.
 - [x] Confirmação/cancelamento de consulta enviado por SMS — *abre o app de mensagens do
       aparelho com o texto pronto; não há gateway de SMS*
 - [x] Funcionalidade de agendamento de consultas (paciente) — *feito pela recepção; o paciente
-      não tem acesso próprio*
+      acompanha as próprias consultas e o histórico em **Minhas consultas***
 - [x] Funcionalidade de listagem das consultas agendadas
 - [x] Funcionalidade de cancelamento de consulta
 - [x] Funcionalidade de visualização de agenda para o médico
@@ -79,15 +79,17 @@ Ensino.
 
 | Tela | Funcionalidade | Navega para |
 |---|---|---|
-| Login | Entrada por e-mail e senha, ou desbloqueio por biometria da sessão já salva | Menu |
-| Menu | Saudação com o nome do usuário, cartões de acesso às áreas e botão **Sair** no cabeçalho | Médicos, Pacientes, Consultas, Agenda do médico, Especialidades, Horários, Localização, Login (ao sair) |
+| Login | Entrada por e-mail e senha, ou desbloqueio por biometria da sessão já salva; botões de acesso rápido por perfil (somente para testes) | Menu |
+| Menu | Saudação com o nome do usuário, cartões conforme o perfil e botão **Sair** no cabeçalho | Recepção: Médicos, Pacientes, Consultas, Agenda do médico, Especialidades, Horários, Localização. Médico: Minha agenda, Meus pacientes, Valor da consulta, Localização. Paciente: Minhas consultas, Localização. Login (ao sair) |
 | Médicos (listagem) | Lista em ordem alfabética com foto ou iniciais, pesquisa por nome/especialidade, detalhes ao tocar, editar e excluir | Cadastro/Edição de Médico |
 | Cadastro/Edição de Médico | Formulário com foto opcional pela câmera e endereço preenchido pelo CEP | Médicos |
-| Pacientes (listagem) | Lista, pesquisa por nome/CPF, editar e excluir | Cadastro/Edição de Paciente |
+| Pacientes (listagem) | Lista, pesquisa por nome/CPF, histórico, editar e excluir. Para o médico ("Meus pacientes"): só quem ele atende, sem editar | Cadastro/Edição de Paciente, Histórico |
 | Cadastro/Edição de Paciente | Formulário com foto opcional pela câmera | Pacientes |
 | Consultas (listagem) | Consultas ordenadas por data, editar e cancelar | Cadastro/Edição de Consulta |
 | Cadastro/Edição de Consulta | Escolha de paciente e médico, dia (até 1 ano à frente) e horário por toque; agenda o lembrete escolhido e oferece SMS de confirmação | Consultas |
 | Agenda do médico | Horários da semana e próximas consultas por dia; o perfil `medico` vê a própria agenda, a recepção escolhe o médico | — |
+| Minhas consultas / Histórico | Próximas consultas e histórico (realizadas e canceladas) com médico, especialidade, data, hora e valor; o paciente vê as dele, médico e recepção abrem o de um paciente | — |
+| Valor da consulta | O médico define o preço da própria consulta | — |
 | Especialidades | Lista, cadastro, renomear e excluir; o formulário de médico usa esta lista | — |
 | Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito | — |
 | Localização | Mapa da clínica, botão de rota no app de mapas, distância em linha reta e tempo a pé | — |
@@ -195,17 +197,20 @@ IDE) e o preenche com os mesmos dados de exemplo dos mocks antigos. Para voltar 
 iniciais, pare a API e apague essa pasta.
 
 Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; erros
-voltam como `{ "erro": "mensagem" }`):
+voltam como `{ "erro": "mensagem" }`). Qualquer perfil logado faz `GET`, mas o médico só
+recebe os próprios pacientes e consultas, e o paciente só os dele. Criar, editar e cancelar é
+só da recepção; os outros perfis recebem `403`:
 
 | Rota | Métodos | Observação |
 |---|---|---|
-| `/login` | `POST` | `{ email, senha }` → `{ token, usuario: { id, nome, email, perfil } }`; token JWT válido por 1 h |
+| `/login` | `POST` | `{ email, senha }` → `{ token, usuario: { id, nome, email, perfil, medicoId, pacienteId } }`; token JWT válido por 1 h |
 | `/logout` | `POST` | Revoga o token enviado; sempre `204` |
 | `/perfil` | `GET` | Usuário do token |
 | `/medicos`, `/pacientes` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Exclusão recusada (`409`) se houver consulta de hoje em diante |
+| `/medicos/{id}/valor-consulta` | `PUT` | `{ valorConsulta }`; o próprio médico ou a recepção |
 | `/especialidades` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem alfabética; nome repetido → `409` |
 | `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409` |
-| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409` |
+| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409`. `GET ?pacienteId=` filtra o histórico de um paciente. `DELETE` cancela (status `cancelada`) e mantém no histórico; a consulta guarda o valor do médico ao ser marcada |
 
 Os mocks antigos continuam no repositório (`node servidor/auth-api.js` na porta 3001 e
 `npm run mock-api` na 3000), mas o app não os usa mais: ele fala só com a API Spring na 3002.
@@ -230,8 +235,11 @@ desenvolvimento; a senha fica gravada com BCrypt):
 |---|---|---|
 | Recepção (`recepcao`) | `recepcao@clinica.com` | `clinica123` |
 | Médico (`medico`) | `joao@clinica.com` | `medico123` |
+| Paciente (`paciente`) | `lucas@exemplo.com` | `paciente123` |
 
-Hoje os dois perfis veem as mesmas telas — ver [Limitações conhecidas](#limitações-conhecidas).
+Os três aparecem como botões de **acesso rápido** na tela de login (somente para testes). O
+médico e o paciente ficam ligados ao cadastro com o mesmo e-mail (João de Oliveira e Lucas
+Pereira).
 
 ## Como executar
 
@@ -297,12 +305,12 @@ proj-clinica-healthplanner/
         │                          MedicoForm, PacienteForm, SeletorData e SeletorHora
         ├── config/              ← BaseURL.js (URL da API) e clinica.js (endereço e rota)
         ├── hooks/useStorage.js  ← leitura/gravação local (AsyncStorage / localStorage)
-        ├── screens/             ← uma pasta por tela: Login, Menu, Medico, Paciente,
-        │                          Consulta, Agenda, Especialidade, Horario, Localizacao,
-        │                          Splash (não usada)
+        ├── screens/             ← uma pasta por tela: Login, Menu, Medico (com Valor da
+        │                          consulta), Paciente, Consulta, Historico, Agenda,
+        │                          Especialidade, Horario, Localizacao, Splash (não usada)
         ├── services/            ← acesso a dados e recursos nativos (tabela abaixo)
-        └── utils/               ← alerta.js (celular e navegador), agenda.js, horarios.js e
-                                   datas.js (regras puras, com testes *.test.mjs)
+        └── utils/               ← alerta.js (celular e navegador), agenda.js, horarios.js,
+                                   datas.js e moeda.js (regras puras, com testes *.test.mjs)
 ```
 
 ## Camada de serviços
@@ -329,7 +337,7 @@ Registradas em [docs/DECISOES_ARQUITETURAIS.md](docs/DECISOES_ARQUITETURAIS.md):
 gerenciado no Expo Go, navegação em pilha com estado local, camada de serviços, dois servidores
 mock (substituídos pela API Spring na DA-11), sessão local com biometria, lembretes locais,
 alertas compatíveis com o navegador, `app.config.js` com variáveis de ambiente, HTTP liberado
-no APK e permissões mínimas.
+no APK, permissões mínimas e perfis com permissões conferidas na API (DA-12).
 
 ## Permissões necessárias
 
@@ -380,12 +388,12 @@ npm run test:unit
 | Comando | O que cobre |
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
-| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem e agrupamento por dia) e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
-| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. **14 de 14.** |
+| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta e separação próximas/histórico, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
+| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta. **20 de 20.** |
 
 O e2e cria e apaga um médico de verdade na API. Capturas de tela das falhas ficam em
 `front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (Google Chrome, contra a
-API Spring); `npm run test:unit`: **17 de 17**.
+API Spring); `npm run test:unit`: **22 de 22**.
 
 **O que a suíte NÃO cobre:**
 
@@ -452,8 +460,12 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 
 **Funcionalidades**
 
-- Perfis `recepcao` e `medico` veem as mesmas telas; a única diferença é que o médico abre a
-  própria agenda direto. A API exige login, mas não restringe rotas por perfil.
+- O paciente só acompanha as consultas pelo app; quem agenda, remarca e cancela é a recepção.
+  O médico só consulta a agenda, os pacientes e o histórico, e define o próprio preço.
+- Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
+  testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
+- O login do médico e do paciente é ligado ao cadastro pelo e-mail na primeira subida da API;
+  não há tela para criar novos logins de médico ou paciente.
 - Não implementados: Bluetooth, push, sincronização em segundo plano e multithread.
 - O SMS não é automático: o app abre o app de mensagens e o usuário confirma o envio.
 - A agenda do médico liga o usuário ao cadastro de médico pelo e-mail; sem médico com o mesmo
