@@ -1,6 +1,6 @@
 // Agenda do médico: horários de atendimento da semana e próximas consultas.
-// Quem entra com perfil "medico" vê a própria agenda (casada pelo e-mail);
-// a recepção escolhe o médico.
+// Quem entra com perfil "medico" vê a própria agenda (pelo medicoId do login;
+// e-mail como reserva); a recepção escolhe o médico. Canceladas não aparecem.
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
@@ -50,7 +50,9 @@ const AgendaMedicoScreen = ({ navigation }) => {
         usuario = JSON.parse(textoUsuario || 'null');
       } catch {}
       const proprio =
-        usuario?.perfil === 'medico' && medicos.find((m) => m.email === usuario.email);
+        usuario?.perfil === 'medico' &&
+        (medicos.find((m) => String(m.id) === String(usuario.medicoId)) ||
+          medicos.find((m) => m.email === usuario.email));
       setEhMedico(!!proprio);
       setMedicoId((atual) => (proprio ? String(proprio.id) : atual || String(medicos[0]?.id || '')));
     } catch (e) {

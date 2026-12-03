@@ -10,6 +10,47 @@ import { cores, espaco, fonte, raio } from '../../theme';
 
 const Logo = require('../../../assets/logo.png');
 
+const SUBTITULO = {
+  recepcao: 'Gerenciando sua Clínica',
+  medico: 'Área do médico',
+  paciente: 'Área do paciente',
+};
+
+// Cada perfil vê só as áreas dele. A API também confere: médico e paciente
+// não conseguem alterar cadastros nem agendar, mesmo chamando a rota direto.
+const LOCALIZACAO = {
+  icone: 'location-outline',
+  titulo: 'Localização',
+  descricao: 'Distância até a clínica',
+  tela: 'Localizacao',
+};
+const MENU = {
+  recepcao: [
+    { icone: 'medkit-outline', titulo: 'Médico(a)s', descricao: 'Cadastro e contatos', tela: 'Medicos' },
+    { icone: 'people-outline', titulo: 'Pacientes', descricao: 'Fichas e histórico', tela: 'Pacientes' },
+    { icone: 'calendar-outline', titulo: 'Consultas', descricao: 'Agendar e cancelar', tela: 'Consultas' },
+    { icone: 'today-outline', titulo: 'Agenda do médico', descricao: 'Próximas consultas por dia', tela: 'AgendaMedico' },
+    { icone: 'ribbon-outline', titulo: 'Especialidades', descricao: 'Áreas de atendimento', tela: 'Especialidades' },
+    { icone: 'time-outline', titulo: 'Horários', descricao: 'Agenda semanal dos médicos', tela: 'Horarios' },
+    LOCALIZACAO,
+  ],
+  medico: [
+    { icone: 'today-outline', titulo: 'Minha agenda', descricao: 'Próximas consultas por dia', tela: 'AgendaMedico' },
+    { icone: 'people-outline', titulo: 'Meus pacientes', descricao: 'Quem você atende e histórico', tela: 'Pacientes' },
+    { icone: 'cash-outline', titulo: 'Valor da consulta', descricao: 'Defina o seu preço', tela: 'ValorConsulta' },
+    LOCALIZACAO,
+  ],
+  paciente: [
+    {
+      icone: 'calendar-outline',
+      titulo: 'Minhas consultas',
+      descricao: 'Próximas e histórico',
+      tela: 'HistoricoConsultas',
+    },
+    LOCALIZACAO,
+  ],
+};
+
 const MenuScreen = ({ navigation }) => {
   const { getItem } = useStorage();
   const [usuario, setUsuario] = useState(null);
@@ -61,54 +102,22 @@ const MenuScreen = ({ navigation }) => {
           <Image style={styles.logo} source={Logo} resizeMode="contain" />
           <View style={styles.saudacao}>
             <Text style={styles.ola}>Olá{usuario?.nome ? `, ${usuario.nome}` : ''}!</Text>
-            <Text style={styles.subtitulo}>Gerenciando sua Clínica</Text>
+            <Text style={styles.subtitulo}>{SUBTITULO[usuario?.perfil] || SUBTITULO.recepcao}</Text>
           </View>
         </View>
 
         <Text style={styles.secao}>Escolha qual seção deseja iniciar.</Text>
         <View style={styles.grid}>
-          <BotaoMenu
-            icone="medkit-outline"
-            titulo="Médico(a)s"
-            descricao="Cadastro e contatos"
-            onPress={() => navigation.navigate('Medicos')}
-          />
-          <BotaoMenu
-            icone="people-outline"
-            titulo="Pacientes"
-            descricao="Fichas e contatos"
-            onPress={() => navigation.navigate('Pacientes')}
-          />
-          <BotaoMenu
-            icone="calendar-outline"
-            titulo="Consultas"
-            descricao="Agendar e cancelar"
-            onPress={() => navigation.navigate('Consultas')}
-          />
-          <BotaoMenu
-            icone="today-outline"
-            titulo="Agenda do médico"
-            descricao="Próximas consultas por dia"
-            onPress={() => navigation.navigate('AgendaMedico')}
-          />
-          <BotaoMenu
-            icone="ribbon-outline"
-            titulo="Especialidades"
-            descricao="Áreas de atendimento"
-            onPress={() => navigation.navigate('Especialidades')}
-          />
-          <BotaoMenu
-            icone="time-outline"
-            titulo="Horários"
-            descricao="Agenda semanal dos médicos"
-            onPress={() => navigation.navigate('Horarios')}
-          />
-          <BotaoMenu
-            icone="location-outline"
-            titulo="Localização"
-            descricao="Distância até a clínica"
-            onPress={() => navigation.navigate('Localizacao')}
-          />
+          {usuario &&
+            (MENU[usuario.perfil] || MENU.recepcao).map((item) => (
+              <BotaoMenu
+                key={item.titulo}
+                icone={item.icone}
+                titulo={item.titulo}
+                descricao={item.descricao}
+                onPress={() => navigation.navigate(item.tela, item.params)}
+              />
+            ))}
         </View>
       </ScrollView>
     </SafeAreaView>

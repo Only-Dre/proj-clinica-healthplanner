@@ -8,7 +8,9 @@ import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
 import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
 import { cancelarLembreteConsulta, OPCOES_LEMBRETE } from '../../services/notificacoes';
+import { cancelada } from '../../utils/agenda';
 import { formatarData } from '../../utils/datas';
+import { formatarMoeda } from '../../utils/moeda';
 import { mensagemCancelamento, oferecerSms } from '../../services/sms';
 import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
@@ -42,7 +44,8 @@ const Consulta = ({ navigation }) => {
         listarMedicos(),
         listarPacientes(),
       ]);
-      setConsultas(dadosConsultas);
+      // Canceladas continuam na API para o histórico, mas saem da lista de trabalho
+      setConsultas(dadosConsultas.filter((c) => !cancelada(c)));
       setMedicos(dadosMedicos);
       setPacientes(dadosPacientes);
     } catch (falha) {
@@ -120,6 +123,7 @@ const Consulta = ({ navigation }) => {
                 <Text style={styles.nome}>{nomePorId(pacientes, item.pacienteId)}</Text>
                 <LinhaInfo icone="medkit-outline" texto={`Médico(a): ${nomePorId(medicos, item.medicoId)}`} />
                 <LinhaInfo icone="time-outline" texto={`Data: ${formatarData(item.data)} às ${item.hora}`} />
+                <LinhaInfo icone="cash-outline" texto={formatarMoeda(item.valor)} />
                 {!!item.notificationId && (
                   <LinhaInfo
                     icone="notifications-outline"

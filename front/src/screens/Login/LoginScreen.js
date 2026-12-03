@@ -19,6 +19,13 @@ import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
 const Logo = require('../../../assets/logo.png');
 
+// Usuários de teste criados pela API (back/.../config/DadosIniciais.java).
+const CONTAS_TESTE = [
+  { titulo: 'Recepção', icone: 'business-outline', email: 'recepcao@clinica.com', senha: 'clinica123' },
+  { titulo: 'Médico', icone: 'medkit-outline', email: 'joao@clinica.com', senha: 'medico123' },
+  { titulo: 'Paciente', icone: 'person-outline', email: 'lucas@exemplo.com', senha: 'paciente123' },
+];
+
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('recepcao@clinica.com');
   const [senha, setSenha] = useState('clinica123');
@@ -61,15 +68,18 @@ const LoginScreen = ({ navigation }) => {
     };
   }, []);
 
-  const handleLogin = async () => {
+  const handleLogin = () => entrar(email, senha);
+
+  const entrar = async (emailLogin, senhaLogin) => {
     setCarregando(true);
     try {
       // Erros já vêm com mensagem apropriada:
       // 401 -> "E-mail ou senha inválidos."
       // sem rede -> "Não foi possível conectar ao servidor."
-      const dados = await login(email, senha);
+      const dados = await login(emailLogin, senhaLogin);
       await setItem('token', dados.token);
-      await setItem('usuario', JSON.stringify(dados.usuario)); // { id, nome, perfil }
+      // { id, nome, email, perfil, medicoId, pacienteId }
+      await setItem('usuario', JSON.stringify(dados.usuario));
       navigation.replace('Menu');
     } catch (e) {
       alerta('Erro', e.message);
@@ -174,7 +184,24 @@ const LoginScreen = ({ navigation }) => {
             />
           </View>
 
-          <Text style={styles.teste}>Teste: recepcao@clinica.com / clinica123</Text>
+          {/* SOMENTE PARA TESTES: remover antes de publicar o app. */}
+          <View style={styles.cartaoTeste}>
+            <Text style={styles.tituloTeste}>Acesso rápido · somente para testes</Text>
+            <View style={styles.linhaTeste}>
+              {CONTAS_TESTE.map((conta) => (
+                <Botao
+                  key={conta.email}
+                  titulo={conta.titulo}
+                  icone={conta.icone}
+                  variante="contorno"
+                  compacto
+                  disabled={carregando}
+                  onPress={() => entrar(conta.email, conta.senha)}
+                  style={styles.botaoTeste}
+                />
+              ))}
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -208,7 +235,17 @@ const styles = StyleSheet.create({
     marginTop: espaco.sm,
     marginBottom: espaco.md,
   },
-  teste: { fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
+  cartaoTeste: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: cores.borda,
+    borderRadius: raio.lg,
+    padding: espaco.lg,
+    gap: espaco.md,
+  },
+  tituloTeste: { fontSize: fonte.pequena, color: cores.textoSuave, textAlign: 'center', fontWeight: '600' },
+  linhaTeste: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.sm },
+  botaoTeste: { flexGrow: 1, flexBasis: 96, paddingHorizontal: espaco.sm },
 });
 
 export default LoginScreen;

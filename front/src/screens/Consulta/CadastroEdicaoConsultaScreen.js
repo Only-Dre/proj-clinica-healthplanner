@@ -7,6 +7,8 @@ import { RodapeFormulario, TituloSecao } from '../../components/Formulario';
 import SeletorData from '../../components/SeletorData';
 import SeletorHora from '../../components/SeletorHora';
 import { alerta } from '../../utils/alerta';
+import { cancelada } from '../../utils/agenda';
+import { formatarMoeda } from '../../utils/moeda';
 import {
   DIAS_AGENDAMENTO,
   diasDeAtendimento,
@@ -66,7 +68,8 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         setMedicos(listaMedicos);
         setPacientes(listaPacientes);
         setHorarios(listaHorarios);
-        setConsultas(listaConsultas);
+        // Horário de consulta cancelada fica livre de novo
+        setConsultas(listaConsultas.filter((c) => !cancelada(c)));
         setLembretes(situacaoLembretes);
         if (!situacaoLembretes.disponivel) setLembrete('0');
         if (!consultaOriginal) {
@@ -134,7 +137,8 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
     if (hora && !grade.opcoes.some((o) => o.hora === hora && !o.desabilitado)) setHora('');
   }, [grade]);
 
-  const nomeMedico = medicos.find((m) => String(m.id) === medicoId)?.nome || 'O médico';
+  const medicoEscolhido = medicos.find((m) => String(m.id) === medicoId);
+  const nomeMedico = medicoEscolhido?.nome || 'O médico';
   const livres = grade.opcoes.filter((o) => !o.desabilitado).length;
 
   const handleSave = async () => {
@@ -245,6 +249,13 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
             ))}
           </Picker>
         </View>
+        {!!medicoEscolhido && (
+          <Text style={styles.ajuda}>
+            {consultaOriginal?.valor && String(consultaOriginal.medicoId) === medicoId
+              ? `Valor combinado: ${formatarMoeda(consultaOriginal.valor)}`
+              : `Valor da consulta: ${formatarMoeda(medicoEscolhido.valorConsulta)}`}
+          </Text>
+        )}
 
         <TituloSecao icone="calendar-outline" titulo="Dia" />
         <SeletorData dias={dias} valor={data} onChange={setData} destacados={diasAtendidos} disabled={salvando} />

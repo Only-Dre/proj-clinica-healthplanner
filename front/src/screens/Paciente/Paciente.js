@@ -1,7 +1,9 @@
 // Lista de pacientes: GET /pacientes, exclusão com confirmação (DELETE).
 // Todas as chamadas passam por src/services/api.js (token, timeout, 401).
+// Recepção: todos, com cadastro, edição e exclusão. Médico ("Meus pacientes"):
+// a API devolve só quem ele atendeu ou vai atender, e a tela fica só leitura.
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../../components/Avatar';
@@ -15,10 +17,12 @@ import {
   irParaLogin,
   listarPacientes,
   sessaoExpirou,
+  usuarioSalvo,
 } from '../../services/api';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
+import { formatarData } from '../../utils/datas';
 
-const PacienteCard = ({ paciente, navigation, onExcluir }) => (
+const PacienteCard = ({ paciente, navigation, onExcluir, podeEditar }) => (
   <View style={styles.card}>
     <View style={styles.cardTopo}>
       <Avatar nome={paciente.nome} fotoUri={paciente.fotoUri} />
@@ -28,27 +32,39 @@ const PacienteCard = ({ paciente, navigation, onExcluir }) => (
       </View>
     </View>
 
-    <LinhaInfo icone="gift-outline" texto={paciente.dataNascimento} />
+    <LinhaInfo icone="gift-outline" texto={formatarData(paciente.dataNascimento)} />
     <LinhaInfo icone="call-outline" texto={paciente.telefone} />
     <LinhaInfo icone="mail-outline" texto={paciente.email} />
 
     <View style={styles.acoes}>
       <Botao
-        titulo="Editar"
-        icone="create-outline"
+        titulo="Histórico"
+        icone="document-text-outline"
         variante="secundario"
         compacto
         style={styles.acao}
-        onPress={() => navigation.navigate('PacienteForm', { paciente })}
+        onPress={() => navigation.navigate('HistoricoConsultas', { paciente })}
       />
-      <Botao
-        titulo="Excluir"
-        icone="trash-outline"
-        variante="perigo"
-        compacto
-        style={styles.acao}
-        onPress={() => onExcluir(paciente)}
-      />
+      {podeEditar && (
+        <>
+          <Botao
+            titulo="Editar"
+            icone="create-outline"
+            variante="secundario"
+            compacto
+            style={styles.acao}
+            onPress={() => navigation.navigate('PacienteForm', { paciente })}
+          />
+          <Botao
+            titulo="Excluir"
+            icone="trash-outline"
+            variante="perigo"
+            compacto
+            style={styles.acao}
+            onPress={() => onExcluir(paciente)}
+          />
+        </>
+      )}
     </View>
   </View>
 );
@@ -58,12 +74,20 @@ const Paciente = ({ navigation }) => {
   const [busca, setBusca] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const [perfil, setPerfil] = useState(null);
+  const ehRecepcao = perfil === 'recepcao';
+
+  useLayoutEffect(() => {
+    if (perfil === 'medico') navigation.setOptions({ title: 'Meus pacientes' });
+  }, [navigation, perfil]);
 
   const buscarPacientes = async () => {
     setCarregando(true);
     setErro(null);
     try {
-      setPacientes(await listarPacientes());
+      const [lista, usuario] = await Promise.all([listarPacientes(), usuarioSalvo()]);
+      setPerfil(usuario?.perfil || 'recepcao');
+      setPacientes(lista);
     } catch (e) {
       if (sessaoExpirou(e)) {
         irParaLogin(navigation);
@@ -135,21 +159,37 @@ const Paciente = ({ navigation }) => {
         data={filtrados}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <PacienteCard paciente={item} navigation={navigation} onExcluir={confirmarExclusao} />
+          <PacienteCard
+            paciente={item}
+            navigation={navigation}
+            onExcluir={confirmarExclusao}
+            podeEditar={ehRecepcao}
+          />
         )}
         contentContainerStyle={styles.lista}
         onRefresh={buscarPacientes}
         refreshing={carregando}
-        ListEmptyComponent={<ListaVazia icone="people-outline" texto="Nenhum paciente encontrado." />}
+        ListEmptyComponent={
+          <ListaVazia
+            icone="people-outline"
+            texto={
+              ehRecepcao || busca
+                ? 'Nenhum paciente encontrado.'
+                : 'Você ainda não tem pacientes. Eles aparecem aqui quando a recepção marca uma consulta com você.'
+            }
+          />
+        }
       />
 
-      <View style={styles.rodape}>
-        <Botao
-          titulo="Cadastrar Novo Paciente"
-          icone="person-add-outline"
-          onPress={() => navigation.navigate('PacienteForm')}
-        />
-      </View>
+      {ehRecepcao && (
+        <View style={styles.rodape}>
+          <Botao
+            titulo="Cadastrar Novo Paciente"
+            icone="person-add-outline"
+            onPress={() => navigation.navigate('PacienteForm')}
+          />
+        </View>
+      )}
     </SafeAreaView>
   );
 };

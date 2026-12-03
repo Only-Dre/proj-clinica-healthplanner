@@ -15,6 +15,8 @@ import LocalizacaoScreen from './src/screens/Localizacao/LocalizacaoScreen';
 import EspecialidadesScreen from './src/screens/Especialidade/EspecialidadesScreen';
 import HorariosScreen from './src/screens/Horario/HorariosScreen';
 import AgendaMedicoScreen from './src/screens/Agenda/AgendaMedicoScreen';
+import HistoricoConsultasScreen from './src/screens/Historico/HistoricoConsultasScreen';
+import ValorConsultaScreen from './src/screens/Medico/ValorConsultaScreen';
 import { cores } from './src/theme';
 
 const Stack = createStackNavigator();
@@ -55,6 +57,9 @@ function App() {
           <Stack.Screen name="Horarios" component={HorariosScreen} options={{ title: 'Horários de atendimento' }} />
 
           <Stack.Screen name="Localizacao" component={LocalizacaoScreen} options={{ title: 'Localização' }} />
+
+          <Stack.Screen name="HistoricoConsultas" component={HistoricoConsultasScreen} options={{ title: 'Minhas consultas' }} />
+          <Stack.Screen name="ValorConsulta" component={ValorConsultaScreen} options={{ title: 'Valor da consulta' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

@@ -25,6 +25,7 @@ import {
   sessaoExpirou,
 } from '../../services/api';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
+import { formatarMoeda } from '../../utils/moeda';
 
 // Filtra por nome/especialidade e agrupa pela inicial (campos podem faltar).
 const agruparEFiltrar = (medicos, busca) => {
@@ -78,6 +79,7 @@ const MedicoCard = ({ medico, navigation, onExcluir }) => {
 
       {aberto && (
         <View style={styles.detalhes}>
+          <LinhaInfo icone="cash-outline" texto={`Consulta: ${formatarMoeda(medico.valorConsulta)}`} />
           <LinhaInfo icone="mail-outline" texto={medico.email} />
           <LinhaInfo icone="call-outline" texto={medico.telefone} />
           <LinhaInfo icone="location-outline" texto={medico.endereco} />
