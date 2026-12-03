@@ -1,77 +1,24 @@
-import Constants from 'expo-constants';
+import { request } from './api';
 
-const PORTA_MOCK = 3000;
-const obterBaseUrl = () => {
-  // EXPO_PUBLIC_CONSULTAS_URL (ver .env.example) tem prioridade; obrigatória no APK.
-  if (process.env.EXPO_PUBLIC_CONSULTAS_URL) return process.env.EXPO_PUBLIC_CONSULTAS_URL;
-  const hostUri = Constants.expoConfig?.hostUri;
-  const host = hostUri?.split(':')[0] || 'localhost';
-  return `http://${host}:${PORTA_MOCK}`;
-};
+// Consultas, especialidades e horários ficam no backend Spring (back/), na
+// mesma API de médicos e pacientes: mesmo token, timeout e tratamento de 401.
+// Os nomes "...Mock" ficaram da época do json-server, para não mexer nas telas.
 
-const requisitar = async (rota, opcoes = {}) => {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
-  let resposta;
-  try {
-    resposta = await fetch(`${obterBaseUrl()}${rota}`, {
-      ...opcoes,
-      headers: {
-        'Content-Type': 'application/json',
-        ...opcoes.headers,
-      },
-      signal: controller.signal,
-    });
-  } catch (erro) {
-    if (erro.name === 'AbortError') {
-      throw new Error('A conexão com o servidor da agenda (porta 3000) excedeu o tempo limite.');
-    }
-    throw new Error('Não foi possível conectar ao mock server na porta 3000.');
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  if (!resposta.ok) {
-    throw new Error(`Erro HTTP ${resposta.status} ao acessar o servidor da agenda.`);
-  }
-  if (resposta.status === 204) return null;
-
-  try {
-    return await resposta.json();
-  } catch {
-    throw new Error('O servidor da agenda retornou uma resposta inválida.');
-  }
-};
-
-export const listarConsultasMock = () =>
-  requisitar('/consultas?_sort=data&_order=asc');
-
-export const salvarConsultaMock = (consulta) =>
-  consulta.id
-    ? requisitar(`/consultas/${consulta.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(consulta),
-      })
-    : requisitar('/consultas', {
-        method: 'POST',
-        body: JSON.stringify(consulta),
-      });
-
-export const excluirConsultaMock = (id) =>
-  requisitar(`/consultas/${id}`, { method: 'DELETE' });
-
-// Especialidades e horários de atendimento ficam no mesmo json-server
-// (coleções "especialidades" e "horarios" de db_clinica.json).
 const salvar = (colecao, item) =>
   item.id
-    ? requisitar(`/${colecao}/${item.id}`, { method: 'PUT', body: JSON.stringify(item) })
-    : requisitar(`/${colecao}`, { method: 'POST', body: JSON.stringify(item) });
+    ? request(`/${colecao}/${item.id}`, { method: 'PUT', body: item })
+    : request(`/${colecao}`, { method: 'POST', body: item });
 
-export const listarEspecialidades = () => requisitar('/especialidades?_sort=nome&_order=asc');
+// A API já devolve as listas ordenadas (consultas por data/hora,
+// especialidades por nome, horários por médico).
+export const listarConsultasMock = () => request('/consultas');
+export const salvarConsultaMock = (consulta) => salvar('consultas', consulta);
+export const excluirConsultaMock = (id) => request(`/consultas/${id}`, { method: 'DELETE' });
+
+export const listarEspecialidades = () => request('/especialidades');
 export const salvarEspecialidade = (especialidade) => salvar('especialidades', especialidade);
-export const excluirEspecialidade = (id) => requisitar(`/especialidades/${id}`, { method: 'DELETE' });
+export const excluirEspecialidade = (id) => request(`/especialidades/${id}`, { method: 'DELETE' });
 
-export const listarHorarios = () => requisitar('/horarios?_sort=medicoId&_order=asc');
+export const listarHorarios = () => request('/horarios');
 export const salvarHorario = (horario) => salvar('horarios', horario);
-export const excluirHorario = (id) => requisitar(`/horarios/${id}`, { method: 'DELETE' });
+export const excluirHorario = (id) => request(`/horarios/${id}`, { method: 'DELETE' });

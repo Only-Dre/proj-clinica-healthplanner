@@ -1,24 +1,27 @@
 // Horários de atendimento de cada médico: listar, cadastrar, editar e excluir.
-// Médicos vêm da API (porta 3001); horários do json-server (porta 3000).
+// Médicos e horários vêm da API (porta 3002).
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Botao from '../../components/Botao';
-import CampoTexto from '../../components/CampoTexto';
 import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import { alerta } from '../../utils/alerta';
 import { irParaLogin, listarMedicos, sessaoExpirou } from '../../services/api';
 import { excluirHorario, listarHorarios, salvarHorario } from '../../services/consultas';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
+import { comValorAtual, gerarHorarios } from '../../utils/datas';
 import { DIAS, validarHorario } from '../../utils/horarios';
+
+// Opções de início/fim, de meia em meia hora.
+const HORAS = gerarHorarios('06:00', '22:00', 30);
 
 const vazio = (medicoId = '') => ({
   medicoId,
   diaSemana: DIAS[0],
-  horaInicio: '',
-  horaFim: '',
+  horaInicio: '08:00',
+  horaFim: '12:00',
 });
 
 const HorariosScreen = ({ navigation }) => {
@@ -152,24 +155,26 @@ const HorariosScreen = ({ navigation }) => {
             </View>
 
             <View style={styles.linha}>
-              <CampoTexto
-                label="Início"
-                placeholder="08:00"
-                value={form.horaInicio}
-                onChangeText={alterar('horaInicio')}
-                keyboardType="numbers-and-punctuation"
-                maxLength={5}
-                style={styles.flex}
-              />
-              <CampoTexto
-                label="Fim"
-                placeholder="12:00"
-                value={form.horaFim}
-                onChangeText={alterar('horaFim')}
-                keyboardType="numbers-and-punctuation"
-                maxLength={5}
-                style={styles.flex}
-              />
+              {[
+                ['horaInicio', 'Início'],
+                ['horaFim', 'Fim'],
+              ].map(([campo, rotulo]) => (
+                <View key={campo} style={styles.flex}>
+                  <Text style={styles.label}>{rotulo}</Text>
+                  <View style={styles.picker}>
+                    <Picker
+                      selectedValue={form[campo]}
+                      onValueChange={alterar(campo)}
+                      style={styles.pickerInterno}
+                      accessibilityLabel={rotulo}
+                    >
+                      {comValorAtual(HORAS, form[campo]).map((h) => (
+                        <Picker.Item key={h} label={h} value={h} />
+                      ))}
+                    </Picker>
+                  </View>
+                </View>
+              ))}
             </View>
 
             {!!erro && <AvisoErro texto={erro} />}

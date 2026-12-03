@@ -1,5 +1,6 @@
 import * as SMS from 'expo-sms';
 import { alerta } from '../utils/alerta';
+import { formatarData } from '../utils/datas';
 
 // Abre o app de mensagens do aparelho com o texto pronto; quem envia é o
 // usuário (o app não manda SMS sozinho e não usa gateway pago).
@@ -32,7 +33,7 @@ export const oferecerSms = async ({ telefone, mensagem, depois = () => {} }) => 
 };
 
 export const mensagemAgendamento = (consulta, nomeMedico) =>
-  `HealthPlanner: sua consulta com ${nomeMedico} está confirmada para ${consulta.data} às ${consulta.hora}.`;
+  `HealthPlanner: sua consulta com ${nomeMedico} está confirmada para ${formatarData(consulta.data)} às ${consulta.hora}.`;
 
 export const mensagemCancelamento = (consulta, nomeMedico) =>
-  `HealthPlanner: sua consulta com ${nomeMedico} de ${consulta.data} às ${consulta.hora} foi cancelada.`;
+  `HealthPlanner: sua consulta com ${nomeMedico} de ${formatarData(consulta.data)} às ${consulta.hora} foi cancelada.`;

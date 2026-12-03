@@ -13,6 +13,8 @@ export const cores = {
   perigo: '#C0392B',
   perigoClaro: '#FDECEA',
   sucesso: '#2E7D32',
+  desabilitado: '#ECEFF3',
+  textoDesabilitado: '#9AA5B1',
   branco: '#FFFFFF',
 };
 

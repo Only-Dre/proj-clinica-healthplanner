@@ -98,7 +98,7 @@ module.exports = {
         'expo-build-properties',
         {
           android: {
-            // Os servidores de teste (portas 3000 e 3001) usam HTTP. Sem isto, o APK
+            // Os servidores de teste (API na porta 3002) usam HTTP. Sem isto, o APK
             // de release bloqueia essas conexões. Remover quando a API tiver HTTPS.
             usesCleartextTraffic: true,
           },

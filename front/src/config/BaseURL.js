@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
-// Troque pela porta usada no app.listen(...) do servidor/auth-api.js
-const PORTA_API = 3001;
+// Porta do backend Spring (back/, server.port em application.properties)
+const PORTA_API = 3002;
 
 // URL de produção (quando existir uma API publicada, troque aqui).
 // Precisa estar definida: em builds de release (__DEV__ === false) ela é usada
