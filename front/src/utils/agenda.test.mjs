@@ -1,7 +1,7 @@
 // Rode com: npm run test:unit
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agendaDoMedico, hojeISO } from './agenda.js';
+import { agendaDoMedico, hojeISO, separarHistorico, situacaoConsulta } from './agenda.js';
 
 test('hojeISO usa a data local com zeros à esquerda', () => {
   assert.equal(hojeISO(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
@@ -28,4 +28,36 @@ test('agenda filtra o médico, descarta o passado, ordena e agrupa por dia', () 
 test('consulta de hoje ainda aparece', () => {
   const agenda = agendaDoMedico([{ id: 1, medicoId: 1, data: '2027-01-05', hora: '08:00' }], 1, '2027-01-05');
   assert.equal(agenda.length, 1);
+});
+
+test('agenda não mostra consultas canceladas', () => {
+  const agenda = agendaDoMedico(
+    [{ id: 1, medicoId: 1, data: '2027-01-08', hora: '08:00', status: 'cancelada' }],
+    1,
+    '2027-01-05',
+  );
+  assert.equal(agenda.length, 0);
+});
+
+test('situação: agendada, realizada (já passou) ou cancelada', () => {
+  const agora = new Date(2027, 0, 10, 12, 0);
+  assert.equal(situacaoConsulta({ data: '2027-01-10', hora: '12:30' }, agora), 'Agendada');
+  assert.equal(situacaoConsulta({ data: '2027-01-10', hora: '11:30' }, agora), 'Realizada');
+  assert.equal(situacaoConsulta({ data: '2027-02-01', hora: '08:00', status: 'cancelada' }, agora), 'Cancelada');
+});
+
+test('separa próximas (mais perto primeiro) e histórico (mais recente primeiro)', () => {
+  const agora = new Date(2027, 0, 10, 12, 0);
+  const { proximas, historico } = separarHistorico(
+    [
+      { id: 1, data: '2027-01-20', hora: '08:00' },
+      { id: 2, data: '2027-01-11', hora: '08:00' },
+      { id: 3, data: '2027-01-02', hora: '08:00' },
+      { id: 4, data: '2027-01-09', hora: '08:00' },
+      { id: 5, data: '2027-01-30', hora: '08:00', status: 'cancelada' },
+    ],
+    agora,
+  );
+  assert.deepEqual(proximas.map((c) => c.id), [2, 1]);
+  assert.deepEqual(historico.map((c) => c.id), [5, 4, 3]);
 });

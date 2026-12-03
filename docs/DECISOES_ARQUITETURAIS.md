@@ -103,3 +103,17 @@ conflito de consulta são conferidas também na API.
 **Consequência:** um processo a menos e dados que sobrevivem a reinícios. Exige JDK 25 na
 máquina. H2 serve para desenvolvimento; para publicar, trocar por um banco servidor
 (PostgreSQL/MySQL) mudando só `application.properties` e o driver no `pom.xml`.
+
+## DA-12 — Perfis de recepção, médico e paciente, com permissões na API
+
+**Contexto:** os perfis viam as mesmas telas e a API aceitava qualquer ação de qualquer
+usuário logado. O paciente não tinha acesso, e o médico via todos os pacientes.
+**Decisão:** o usuário fica ligado ao cadastro (`medicoId`/`pacienteId`). O `SecurityConfig`
+libera leitura a todos os perfis e deixa criar, editar e cancelar só com a recepção (o médico
+pode mudar o próprio preço); os controllers filtram o que médico e paciente recebem. O app mostra
+um menu por perfil, mas a regra vale mesmo para quem chamar a API direto. Cancelar uma consulta
+passa a mudar o status para `cancelada` em vez de apagar, para o histórico ficar completo, e a
+consulta guarda o valor do médico no momento em que foi marcada.
+**Consequência:** "Meus pacientes" e "Minhas consultas" saem da mesma API sem regra no app.
+Consultas canceladas ocupam espaço no banco e precisam ser filtradas nas listas de trabalho.
+Os botões de acesso rápido do login são só para testes e devem sair antes da publicação.

@@ -73,7 +73,19 @@ export const logout = async () => {
   await removeItem('usuario');
 };
 
+// Usuário do último login: { id, nome, email, perfil, medicoId, pacienteId }.
+// perfil é "recepcao", "medico" ou "paciente"; a API confere as permissões de novo.
+export const usuarioSalvo = async () => {
+  try {
+    return JSON.parse((await getItem('usuario')) || 'null');
+  } catch {
+    return null;
+  }
+};
+
 export const listarMedicos = () => request('/medicos');
+export const definirValorConsulta = (medicoId, valorConsulta) =>
+  request(`/medicos/${medicoId}/valor-consulta`, { method: 'PUT', body: { valorConsulta } });
 export const salvarMedico = (medico) =>
   medico.id
     ? request(`/medicos/${medico.id}`, { method: 'PUT', body: medico })

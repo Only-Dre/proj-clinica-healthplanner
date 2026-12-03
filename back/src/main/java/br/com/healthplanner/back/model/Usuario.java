@@ -23,11 +23,35 @@ public class Usuario {
     @Column(nullable = false)
     private String senha;
 
-    // "recepcao" ou "medico", em minúsculo: o app compara com esses valores
+    // "recepcao", "medico" ou "paciente", em minúsculo: o app compara com esses valores
     @Column(nullable = false)
     private String perfil;
 
+    // Cadastro ligado ao login: médico (perfil medico) ou paciente (perfil paciente)
+    private Long medicoId;
+    private Long pacienteId;
+
     public Usuario() {
+    }
+
+    public boolean temPerfil(String perfil) {
+        return perfil.equals(this.perfil);
+    }
+
+    public Long getMedicoId() {
+        return medicoId;
+    }
+
+    public void setMedicoId(Long medicoId) {
+        this.medicoId = medicoId;
+    }
+
+    public Long getPacienteId() {
+        return pacienteId;
+    }
+
+    public void setPacienteId(Long pacienteId) {
+        this.pacienteId = pacienteId;
     }
 
     public Usuario(String nome, String email, String senha, String perfil) {

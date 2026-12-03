@@ -1,5 +1,7 @@
 package br.com.healthplanner.back.model;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -37,7 +39,19 @@ public class Medico {
     @Lob
     private String fotoUri;
 
+    // Preço da consulta, definido pelo próprio médico (PUT /medicos/{id}/valor-consulta)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorConsulta;
+
     public Medico() {
+    }
+
+    public BigDecimal getValorConsulta() {
+        return valorConsulta;
+    }
+
+    public void setValorConsulta(BigDecimal valorConsulta) {
+        this.valorConsulta = valorConsulta;
     }
 
     public Long getId() {

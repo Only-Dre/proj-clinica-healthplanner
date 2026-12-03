@@ -1,5 +1,7 @@
 package br.com.healthplanner.back.model;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -39,7 +41,34 @@ public class Consulta {
     // Antecedência escolhida para o lembrete, em minutos (0 = sem lembrete)
     private Integer lembreteMinutos;
 
+    // Cancelar não apaga: a consulta fica no histórico com status "cancelada".
+    // "Realizada" não é gravado: é uma consulta agendada cuja data já passou.
+    public static final String AGENDADA = "agendada";
+    public static final String CANCELADA = "cancelada";
+
+    private String status;
+
+    // Valor cobrado, copiado do médico ao marcar (mudar o preço depois não altera o histórico)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valor;
+
     public Consulta() {
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public BigDecimal getValor() {
+        return valor;
+    }
+
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
     }
 
     public Integer getLembreteMinutos() {
