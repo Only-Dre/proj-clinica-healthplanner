@@ -1,6 +1,7 @@
 package br.com.healthplanner.back.controller;
 
 import static br.com.healthplanner.back.exception.Validacao.conflito;
+import static br.com.healthplanner.back.exception.Validacao.dataValida;
 import static br.com.healthplanner.back.exception.Validacao.invalido;
 import static br.com.healthplanner.back.exception.Validacao.naoEncontrado;
 import static br.com.healthplanner.back.exception.Validacao.vazio;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,6 +32,7 @@ import br.com.healthplanner.back.model.Usuario;
 import br.com.healthplanner.back.repository.ConsultaRepository;
 import br.com.healthplanner.back.repository.HorarioRepository;
 import br.com.healthplanner.back.repository.MedicoRepository;
+import br.com.healthplanner.back.service.AgendaService;
 
 @RestController
 @RequestMapping("/medicos")
@@ -41,9 +44,11 @@ public class MedicoController {
     private final HorarioRepository horarios;
     private final ConsultaRepository consultas;
     private final Acesso acesso;
+    private final AgendaService agenda;
 
     public MedicoController(MedicoRepository medicos, HorarioRepository horarios, ConsultaRepository consultas,
-            Acesso acesso) {
+            Acesso acesso, AgendaService agenda) {
+        this.agenda = agenda;
         this.medicos = medicos;
         this.horarios = horarios;
         this.consultas = consultas;
@@ -59,6 +64,15 @@ public class MedicoController {
     @GetMapping("/{id}")
     public Medico buscar(@PathVariable Long id) {
         return medicos.findById(id).orElseThrow(() -> naoEncontrado("Médico não encontrado."));
+    }
+
+    // Horas já ocupadas do médico num dia, para o paciente escolher um horário livre
+    // ao pedir consulta. Só as horas: não mostra de quem são as consultas.
+    @GetMapping("/{id}/horarios-ocupados")
+    public List<String> horariosOcupados(@PathVariable Long id, @RequestParam String data) {
+        if (!medicos.existsById(id)) throw naoEncontrado("Médico não encontrado.");
+        if (!dataValida(data)) throw invalido("Informe a data no formato AAAA-MM-DD.");
+        return agenda.horasOcupadas(id, data);
     }
 
     @PostMapping

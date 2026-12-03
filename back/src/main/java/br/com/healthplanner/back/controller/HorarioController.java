@@ -19,25 +19,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.healthplanner.back.auth.config.Acesso;
 import br.com.healthplanner.back.model.Horario;
+import br.com.healthplanner.back.model.Usuario;
 import br.com.healthplanner.back.repository.HorarioRepository;
 import br.com.healthplanner.back.repository.MedicoRepository;
+import br.com.healthplanner.back.service.AgendaService;
 
 // Mesmas regras de front/src/utils/horarios.js, repetidas aqui porque o app
 // não é o único que pode chamar a API.
+// A recepção mexe em qualquer horário; o médico, só nos dele. Toda mudança
+// recalcula as consultas futuras que ficaram fora do atendimento (a remarcar).
 @RestController
 @RequestMapping("/horarios")
 public class HorarioController {
 
-    static final List<String> DIAS = List.of("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira",
-            "Sexta-feira", "Sábado", "Domingo");
-
     private final HorarioRepository horarios;
     private final MedicoRepository medicos;
+    private final AgendaService agenda;
+    private final Acesso acesso;
 
-    public HorarioController(HorarioRepository horarios, MedicoRepository medicos) {
+    public HorarioController(HorarioRepository horarios, MedicoRepository medicos, AgendaService agenda,
+            Acesso acesso) {
         this.horarios = horarios;
         this.medicos = medicos;
+        this.agenda = agenda;
+        this.acesso = acesso;
     }
 
     @GetMapping
@@ -48,30 +55,48 @@ public class HorarioController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Horario criar(@RequestBody Horario horario) {
+        exigirDono(horario.getMedicoId());
         horario.setId(null);
         validar(horario);
-        return horarios.save(horario);
+        Horario salvo = horarios.save(horario);
+        agenda.recalcularRemarcacoes(salvo.getMedicoId());
+        return salvo;
     }
 
     @PutMapping("/{id}")
     public Horario atualizar(@PathVariable Long id, @RequestBody Horario horario) {
-        if (!horarios.existsById(id)) throw naoEncontrado("Horário não encontrado.");
+        Horario atual = horarios.findById(id).orElseThrow(() -> naoEncontrado("Horário não encontrado."));
+        exigirDono(atual.getMedicoId());
+        exigirDono(horario.getMedicoId());
         horario.setId(id);
         validar(horario);
-        return horarios.save(horario);
+        Horario salvo = horarios.save(horario);
+        agenda.recalcularRemarcacoes(salvo.getMedicoId());
+        if (!atual.getMedicoId().equals(salvo.getMedicoId())) agenda.recalcularRemarcacoes(atual.getMedicoId());
+        return salvo;
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
-        if (!horarios.existsById(id)) throw naoEncontrado("Horário não encontrado.");
+        Horario atual = horarios.findById(id).orElseThrow(() -> naoEncontrado("Horário não encontrado."));
+        exigirDono(atual.getMedicoId());
         horarios.deleteById(id);
+        agenda.recalcularRemarcacoes(atual.getMedicoId());
         return ResponseEntity.noContent().build();
+    }
+
+    // Médico só altera os próprios horários
+    private void exigirDono(Long medicoId) {
+        Usuario usuario = acesso.atual();
+        if (usuario.temPerfil(Acesso.MEDICO) && (medicoId == null || !medicoId.equals(usuario.getMedicoId()))) {
+            throw Acesso.proibido();
+        }
     }
 
     private void validar(Horario horario) {
         if (horario.getMedicoId() == null) throw invalido("Escolha o médico.");
         if (!medicos.existsById(horario.getMedicoId())) throw invalido("Médico não encontrado.");
-        if (!DIAS.contains(horario.getDiaSemana())) throw invalido("Dia da semana inválido.");
+        if (!AgendaService.DIAS.contains(horario.getDiaSemana())) throw invalido("Dia da semana inválido.");
         if (!horaValida(horario.getHoraInicio()) || !horaValida(horario.getHoraFim())) {
             throw invalido("Informe início e fim no formato HH:MM (ex.: 08:00).");
         }

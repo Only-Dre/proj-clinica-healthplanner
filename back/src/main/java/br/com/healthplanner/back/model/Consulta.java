@@ -52,7 +52,19 @@ public class Consulta {
     @Column(precision = 10, scale = 2)
     private BigDecimal valor;
 
+    // true quando o médico mudou os horários e a consulta ficou fora do atendimento:
+    // o médico precisa remarcá-la (PUT /consultas/{id}/remarcar)
+    private Boolean precisaRemarcar;
+
     public Consulta() {
+    }
+
+    public Boolean getPrecisaRemarcar() {
+        return precisaRemarcar;
+    }
+
+    public void setPrecisaRemarcar(Boolean precisaRemarcar) {
+        this.precisaRemarcar = precisaRemarcar;
     }
 
     public String getStatus() {
