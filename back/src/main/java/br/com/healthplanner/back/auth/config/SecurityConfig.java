@@ -46,7 +46,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/**").authenticated()
                 // O médico define o preço da própria consulta (o controller confere se é ele)
                 .requestMatchers(HttpMethod.PUT, "/medicos/*/valor-consulta").hasAnyRole("RECEPCAO", "MEDICO")
-                // Cadastros, agendamentos, horários e especialidades: só a recepção altera
+                // O médico decide os próprios horários e remarca o que ficou fora deles
+                .requestMatchers("/horarios/**").hasAnyRole("RECEPCAO", "MEDICO")
+                .requestMatchers(HttpMethod.PUT, "/consultas/*/remarcar").hasAnyRole("RECEPCAO", "MEDICO")
+                // O paciente pede consulta (ou desiste do pedido); a recepção aceita ou recusa
+                .requestMatchers(HttpMethod.POST, "/pedidos").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.DELETE, "/pedidos/*").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.POST, "/pedidos/*/aceitar", "/pedidos/*/recusar").hasRole("RECEPCAO")
+                // Cadastros, agendamentos e especialidades: só a recepção altera
                 .anyRequest().hasRole("RECEPCAO"))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((request, response, ex) ->
