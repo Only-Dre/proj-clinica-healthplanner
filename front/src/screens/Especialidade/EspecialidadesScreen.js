@@ -1,4 +1,4 @@
-// Especialidades: listar, cadastrar, renomear e excluir (json-server, porta 3000).
+// Especialidades: listar, cadastrar, renomear e excluir (API, porta 3002).
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';

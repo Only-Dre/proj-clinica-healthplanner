@@ -9,7 +9,7 @@ const criarErro = (status, mensagem) => {
   return erro;
 };
 
-const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } = {}) => {
+export const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } = {}) => {
   const token = await getItem('token');
 
   const controller = new AbortController();
