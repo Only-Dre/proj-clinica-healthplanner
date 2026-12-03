@@ -12,7 +12,7 @@ Cada tarefa traz os passos, o que aparece na tela e o que fazer se algo der erra
 3. [Entrar com digital ou rosto](#3-entrar-com-digital-ou-rosto)
 4. [Médicos](#4-médicos)
 5. [Pacientes](#5-pacientes)
-6. [Consultas](#6-consultas)
+6. [Consultas](#6-consultas) (e pedidos de consulta)
 7. [Lembretes de consulta](#7-lembretes-de-consulta)
 8. [Localização e mapa da clínica](#8-localização-e-mapa-da-clínica)
 9. [Agenda do médico](#9-agenda-do-médico)
@@ -77,12 +77,16 @@ o rosto não abrem mais a sessão: será preciso entrar de novo com e-mail e sen
 
 | Perfil | Cartões no menu | O que pode fazer |
 |---|---|---|
-| **Recepção** | Médico(a)s, Pacientes, Consultas, Agenda do médico, Especialidades, Horários, Localização | Tudo: cadastrar, agendar, remarcar e cancelar |
-| **Médico** | Minha agenda, Meus pacientes, Valor da consulta, Localização | Ver a própria agenda, os pacientes que atende e o histórico deles, e definir o preço da consulta (seção 9) |
-| **Paciente** | Minhas consultas, Localização | Ver as próprias consultas e o histórico (seção 6.4) |
+| **Recepção** | Médico(a)s, Pacientes, Consultas, Pedidos de consulta, Agenda do médico, Especialidades, Horários, Localização | Tudo: cadastrar, agendar, remarcar, cancelar e responder pedidos de consulta (seção 6.6) |
+| **Médico** | Minha agenda, Meus horários, Remarcar consultas, Meus pacientes, Valor da consulta, Localização | Ver a própria agenda, os pacientes que atende e o histórico deles, definir o preço, decidir os próprios horários e remarcar as consultas que ficarem fora deles (seções 9 e 11) |
+| **Paciente** | Minhas consultas, Pedir consulta, Localização | Ver as próprias consultas, os pedidos e o histórico, e pedir consulta (seções 6.4 e 6.5) |
 
-Médico e paciente não conseguem alterar cadastros nem agendar. Se tentarem por outro caminho,
-o sistema responde "Seu perfil não tem permissão para esta ação."
+Médico e paciente não conseguem alterar cadastros nem marcar consultas diretamente. Se
+tentarem por outro caminho, o sistema responde "Seu perfil não tem permissão para esta ação."
+
+Quando há algo esperando por você, aparece um aviso amarelo no topo do menu: consultas para
+remarcar (médico) ou pedidos de consulta aguardando resposta (recepção). Toque nele para ir
+direto à tela certa.
 
 ---
 
@@ -294,14 +298,54 @@ aparecer "Não foi possível cancelar", tente de novo em alguns segundos.
 1. Entre com o acesso de **paciente**.
 2. No menu, toque em **Minhas consultas**.
 
-**O que aparece:** duas partes.
+**O que aparece:** até três partes.
 
-- **Próximas:** as consultas marcadas, da mais perto para a mais longe.
+- **Pedidos:** os pedidos de consulta que você fez (seção 6.5). **Aguardando recepção** pode
+  ser desfeito em **Desistir do pedido**; **Recusado** mostra o motivo dado pela recepção.
+  Pedidos aceitos viram consulta e passam para Próximas.
+- **Próximas:** as consultas marcadas, da mais perto para a mais longe. **A remarcar** quer
+  dizer que o médico mudou os horários de atendimento e vai escolher um novo horário; quando
+  ele remarcar, a consulta aparece com a nova data.
 - **Histórico:** as que já aconteceram (**Realizada**) e as canceladas (**Cancelada**), da mais
   recente para a mais antiga.
 
-Cada consulta mostra o médico, a especialidade, a data, a hora e o valor. Para marcar,
-remarcar ou cancelar, fale com a recepção.
+Cada consulta mostra o médico, a especialidade, a data, a hora e o valor. Para remarcar ou
+cancelar, fale com a recepção.
+
+### 6.5 Pedir consulta (paciente)
+
+1. No menu, toque em **Pedir consulta**.
+2. Escolha o **médico**. O valor da consulta aparece logo abaixo.
+3. Em **Dia**, toque num dia com ponto embaixo (dias de atendimento do médico). Use **‹** e **›**
+   para trocar de mês.
+4. Em **Horário**, toque num horário livre. Os riscados já estão ocupados ou já passaram.
+5. Se quiser, escreva uma **observação** (por exemplo, "retorno").
+6. Toque em **Enviar pedido**.
+
+**O que aparece:** "Pedido enviado". O pedido aparece em **Minhas consultas → Pedidos** como
+**Aguardando recepção** até a recepção responder.
+
+**Se der errado:**
+
+| Mensagem | O que fazer |
+|---|---|
+| "Este horário já está ocupado. Escolha outro." | Alguém marcou esse horário enquanto você escolhia. Toque em outro. |
+| "Você já pediu este horário." | Esse pedido já existe; aguarde a resposta da recepção. |
+| "Este médico ainda não tem horários de atendimento cadastrados." | Escolha outro médico ou fale com a recepção. |
+
+### 6.6 Pedidos de consulta (recepção)
+
+1. No menu, toque em **Pedidos de consulta** (ou no aviso amarelo do topo).
+2. Em **Aguardando resposta**, o pedido mais antigo fica em cima, com paciente, médico, dia,
+   hora e observação.
+3. Toque em **Aceitar** e confirme para marcar a consulta, ou em **Recusar**, escreva o motivo
+   (o paciente vai ler) e toque em **Confirmar recusa**.
+
+**O que aparece:** "Consulta marcada" (a consulta entra na lista de Consultas e em Minhas
+consultas do paciente) ou "Pedido recusado". O pedido passa para **Respondidos recentemente**.
+
+**Se der errado:** "... já tem consulta em ... às ..." aparece quando o horário foi ocupado
+depois do pedido; recuse explicando o motivo e peça ao paciente outro horário.
 
 ---
 
@@ -397,6 +441,24 @@ mantêm o valor combinado; as marcadas antes de existir um valor mostram "Valor 
 **Se der errado:** "Informe um valor maior que zero" — digite só números, com vírgula para os
 centavos.
 
+### 9.3 Remarcar consultas (médico)
+
+Quando você muda ou exclui um horário de atendimento (seção 11), as consultas futuras que
+ficarem fora dos novos horários precisam de outro dia e horário. O aplicativo avisa logo depois
+da mudança e mostra um aviso amarelo no menu até você remarcar todas.
+
+1. No menu, toque em **Remarcar consultas** (ou no aviso amarelo).
+2. Toque em **Escolher novo horário** na consulta.
+3. Escolha o dia (com ponto embaixo) e o horário livre, sempre dentro do seu atendimento.
+4. Toque em **Remarcar**.
+
+**O que aparece:** "Consulta remarcada", e a consulta sai da lista. O paciente vê a nova data em
+Minhas consultas.
+
+**Se der errado:** "Esta consulta não precisa ser remarcada" aparece quando ela já voltou a
+caber nos seus horários. Para outras mudanças (trocar de paciente, cancelar), fale com a
+recepção.
+
 ---
 
 ## 10. Especialidades
@@ -414,13 +476,18 @@ na lista.
 
 ## 11. Horários de atendimento
 
-1. No menu, toque em **Horários**.
-2. Escolha o **médico** e o **dia da semana**.
+1. No menu, toque em **Horários** (o médico toca em **Meus horários**).
+2. Escolha o **médico** e o **dia da semana**. O médico não escolhe médico: ele só vê e altera
+   os próprios horários.
 3. Escolha **Início** e **Fim** nas listas (de meia em meia hora, das 06:00 às 22:00).
 4. Toque em **Adicionar horário**.
 
 Para mudar um horário, toque em **Editar** nele, altere e toque em **Salvar alteração**. Para
 apagar, toque em **Excluir** e confirme.
+
+Se a mudança deixar consultas fora do atendimento, aparece o aviso **Remarque as consultas**
+com a quantidade. O médico pode tocar em **Remarcar agora** (seção 9.3); a recepção é avisada de
+que o médico vai remarcar.
 
 **Se der errado:**
 

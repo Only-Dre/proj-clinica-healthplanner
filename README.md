@@ -80,7 +80,7 @@ Ensino.
 | Tela | Funcionalidade | Navega para |
 |---|---|---|
 | Login | Entrada por e-mail e senha, ou desbloqueio por biometria da sessão já salva; botões de acesso rápido por perfil (somente para testes) | Menu |
-| Menu | Saudação com o nome do usuário, cartões conforme o perfil e botão **Sair** no cabeçalho | Recepção: Médicos, Pacientes, Consultas, Agenda do médico, Especialidades, Horários, Localização. Médico: Minha agenda, Meus pacientes, Valor da consulta, Localização. Paciente: Minhas consultas, Localização. Login (ao sair) |
+| Menu | Saudação com o nome do usuário, cartões conforme o perfil e botão **Sair** no cabeçalho | Recepção: Médicos, Pacientes, Consultas, Pedidos de consulta, Agenda do médico, Especialidades, Horários, Localização. Médico: Minha agenda, Meus horários, Remarcar consultas, Meus pacientes, Valor da consulta, Localização. Paciente: Minhas consultas, Pedir consulta, Localização. Aviso no topo quando há consultas a remarcar (médico) ou pedidos pendentes (recepção). Login (ao sair) |
 | Médicos (listagem) | Lista em ordem alfabética com foto ou iniciais, pesquisa por nome/especialidade, detalhes ao tocar, editar e excluir | Cadastro/Edição de Médico |
 | Cadastro/Edição de Médico | Formulário com foto opcional pela câmera e endereço preenchido pelo CEP | Médicos |
 | Pacientes (listagem) | Lista, pesquisa por nome/CPF, histórico, editar e excluir. Para o médico ("Meus pacientes"): só quem ele atende, sem editar | Cadastro/Edição de Paciente, Histórico |
@@ -88,10 +88,13 @@ Ensino.
 | Consultas (listagem) | Consultas ordenadas por data, editar e cancelar | Cadastro/Edição de Consulta |
 | Cadastro/Edição de Consulta | Escolha de paciente e médico, dia (até 1 ano à frente) e horário por toque; agenda o lembrete escolhido e oferece SMS de confirmação | Consultas |
 | Agenda do médico | Horários da semana e próximas consultas por dia; o perfil `medico` vê a própria agenda, a recepção escolhe o médico | — |
-| Minhas consultas / Histórico | Próximas consultas e histórico (realizadas e canceladas) com médico, especialidade, data, hora e valor; o paciente vê as dele, médico e recepção abrem o de um paciente | — |
+| Minhas consultas / Histórico | Pedidos (aguardando, recusado com motivo), próximas consultas (inclusive "A remarcar") e histórico (realizadas e canceladas) com médico, especialidade, data, hora e valor; o paciente vê as dele, médico e recepção abrem o de um paciente | — |
+| Pedir consulta | O paciente escolhe médico, dia e horário livre dentro do atendimento, com observação; o pedido espera a recepção | Minhas consultas |
+| Pedidos de consulta | A recepção aceita (cria a consulta) ou recusa com motivo os pedidos dos pacientes | — |
+| Remarcar consultas | O médico escolhe novo dia e horário, dentro do próprio atendimento, para as consultas que ficaram fora dos horários depois de uma mudança | — |
 | Valor da consulta | O médico define o preço da própria consulta | — |
 | Especialidades | Lista, cadastro, renomear e excluir; o formulário de médico usa esta lista | — |
-| Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito | — |
+| Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito. O médico ("Meus horários") vê e altera só os dele; depois de cada mudança, o app avisa as consultas que precisam ser remarcadas | Remarcar consultas |
 | Localização | Mapa da clínica, botão de rota no app de mapas, distância em linha reta e tempo a pé | — |
 | Splash | Tela de abertura com o logo. Existe em `src/screens/Splash`, mas **não está registrada** na navegação: o app abre direto no Login | — |
 
@@ -199,7 +202,8 @@ iniciais, pare a API e apague essa pasta.
 Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; erros
 voltam como `{ "erro": "mensagem" }`). Qualquer perfil logado faz `GET`, mas o médico só
 recebe os próprios pacientes e consultas, e o paciente só os dele. Criar, editar e cancelar é
-só da recepção; os outros perfis recebem `403`:
+da recepção, com as exceções da tabela (horários e remarcação do médico, pedidos do paciente);
+os outros casos recebem `403`:
 
 | Rota | Métodos | Observação |
 |---|---|---|
@@ -209,8 +213,10 @@ só da recepção; os outros perfis recebem `403`:
 | `/medicos`, `/pacientes` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Exclusão recusada (`409`) se houver consulta de hoje em diante |
 | `/medicos/{id}/valor-consulta` | `PUT` | `{ valorConsulta }`; o próprio médico ou a recepção |
 | `/especialidades` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem alfabética; nome repetido → `409` |
-| `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409` |
-| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409`. `GET ?pacienteId=` filtra o histórico de um paciente. `DELETE` cancela (status `cancelada`) e mantém no histórico; a consulta guarda o valor do médico ao ser marcada |
+| `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409`. Recepção ou o próprio médico. Toda mudança marca `precisaRemarcar` nas consultas futuras do médico que ficaram fora do atendimento |
+| `/medicos/{id}/horarios-ocupados?data=` | `GET` | Só as horas ocupadas do médico no dia (sem dados de pacientes), para o pedido do paciente |
+| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409`. `GET ?pacienteId=` filtra o histórico de um paciente. `DELETE` cancela (status `cancelada`) e mantém no histórico; a consulta guarda o valor do médico ao ser marcada. `PUT /{id}/remarcar` `{ data, hora }`: o médico remarca uma consulta com `precisaRemarcar`, para dentro do próprio atendimento |
+| `/pedidos` | `GET`, `POST`, `DELETE /{id}`, `POST /{id}/aceitar`, `POST /{id}/recusar` | Paciente pede (dia e horário dentro do atendimento e livres) ou desiste enquanto pendente; recepção aceita (cria a consulta) ou recusa com `{ motivoRecusa }` |
 
 Os mocks antigos continuam no repositório (`node servidor/auth-api.js` na porta 3001 e
 `npm run mock-api` na 3000), mas o app não os usa mais: ele fala só com a API Spring na 3002.
@@ -302,11 +308,13 @@ proj-clinica-healthplanner/
         ├── components/          ← Botao, CampoTexto, CampoBusca, Avatar, LinhaInfo, Estados
         │                          (carregando/erro/vazio), Formulario (seção e rodapé),
         │                          FotoPerfil, MapaClinica (.web.js no navegador), BotaoMenu,
-        │                          MedicoForm, PacienteForm, SeletorData e SeletorHora
+        │                          MedicoForm, PacienteForm, SeletorData, SeletorHora,
+        │                          SeletorAtendimento e Selo
         ├── config/              ← BaseURL.js (URL da API) e clinica.js (endereço e rota)
         ├── hooks/useStorage.js  ← leitura/gravação local (AsyncStorage / localStorage)
         ├── screens/             ← uma pasta por tela: Login, Menu, Medico (com Valor da
-        │                          consulta), Paciente, Consulta, Historico, Agenda,
+        │                          consulta), Paciente, Consulta, Historico, Pedido,
+        │                          Remarcacao, Agenda,
         │                          Especialidade, Horario, Localizacao, Splash (não usada)
         ├── services/            ← acesso a dados e recursos nativos (tabela abaixo)
         └── utils/               ← alerta.js (celular e navegador), agenda.js, horarios.js,
@@ -337,7 +345,8 @@ Registradas em [docs/DECISOES_ARQUITETURAIS.md](docs/DECISOES_ARQUITETURAIS.md):
 gerenciado no Expo Go, navegação em pilha com estado local, camada de serviços, dois servidores
 mock (substituídos pela API Spring na DA-11), sessão local com biometria, lembretes locais,
 alertas compatíveis com o navegador, `app.config.js` com variáveis de ambiente, HTTP liberado
-no APK, permissões mínimas e perfis com permissões conferidas na API (DA-12).
+no APK, permissões mínimas, perfis com permissões conferidas na API (DA-12) e remarcação pelo
+médico e pedidos de consulta do paciente (DA-13).
 
 ## Permissões necessárias
 
@@ -388,12 +397,12 @@ npm run test:unit
 | Comando | O que cobre |
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
-| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta e separação próximas/histórico, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
-| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. **21 de 21.** |
+| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta (inclusive "A remarcar") e separação próximas/histórico, situação do pedido, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, só atendimento, horários ocupados com e sem id, cancelados e passados). |
+| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. `RemarcacaoPedidosTest`: médico só altera os próprios horários, consulta fora do novo horário fica a remarcar, remarcação só dentro do atendimento e só quando pendente; pedido do paciente dentro do atendimento, sem repetir horário, aceito pela recepção (vira consulta) ou recusado com motivo, desistência. **23 de 23.** |
 
 O e2e cria e apaga um médico de verdade na API. Capturas de tela das falhas ficam em
 `front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (Google Chrome, contra a
-API Spring); `npm run test:unit`: **22 de 22**.
+API Spring); `npm run test:unit`: **27 de 27**.
 
 **O que a suíte NÃO cobre:**
 
@@ -460,8 +469,12 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 
 **Funcionalidades**
 
-- O paciente só acompanha as consultas pelo app; quem agenda, remarca e cancela é a recepção.
-  O médico só consulta a agenda, os pacientes e o histórico, e define o próprio preço.
+- O paciente pede consulta, mas só a recepção marca de fato (aceitando o pedido), remarca e
+  cancela. O médico decide os próprios horários e remarca as consultas que ficaram fora deles;
+  outras mudanças de consulta são da recepção.
+- O paciente não é avisado fora do app quando o pedido é respondido ou a consulta é remarcada:
+  ele vê em Minhas consultas. O lembrete local agendado no aparelho da recepção não acompanha a
+  remarcação feita pelo médico.
 - Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
   testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
 - O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar
@@ -470,8 +483,9 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - O SMS não é automático: o app abre o app de mensagens e o usuário confirma o envio.
 - A agenda do médico liga o usuário ao cadastro de médico pelo e-mail; sem médico com o mesmo
   e-mail, ela mostra o seletor de médico como para a recepção.
-- Os horários de atendimento não bloqueiam o agendamento: uma consulta pode ser marcada fora
-  deles.
+- Os horários de atendimento não bloqueiam o agendamento feito pela recepção: ela ainda pode
+  marcar fora deles. Pedidos do paciente e remarcações do médico só aceitam horários dentro do
+  atendimento.
 - As coordenadas da clínica são fictícias (centro de São Carlos - SP). A distância é em linha
   reta e o tempo é estimado a pé.
 - A foto de médicos e pacientes fica só no aparelho (caminho local); a imagem não é enviada
