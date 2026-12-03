@@ -1,36 +1,74 @@
 import { Picker } from '@react-native-picker/picker';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import CampoTexto from '../../components/CampoTexto';
 import { AvisoErro, Carregando } from '../../components/Estados';
 import { RodapeFormulario, TituloSecao } from '../../components/Formulario';
+import SeletorData from '../../components/SeletorData';
+import SeletorHora from '../../components/SeletorHora';
 import { alerta } from '../../utils/alerta';
-import { salvarConsultaMock } from '../../services/consultas';
+import {
+  DIAS_AGENDAMENTO,
+  diasDeAtendimento,
+  formatarData,
+  horariosParaConsulta,
+  paraISO,
+  proximosDias,
+} from '../../utils/datas';
+import { listarConsultasMock, listarHorarios, salvarConsultaMock } from '../../services/consultas';
 import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
-import { agendarLembreteConsulta, cancelarLembreteConsulta } from '../../services/notificacoes';
+import {
+  agendarLembreteConsulta,
+  cancelarLembreteConsulta,
+  OPCOES_LEMBRETE,
+  verificarLembretes,
+} from '../../services/notificacoes';
 import { mensagemAgendamento, oferecerSms } from '../../services/sms';
 import { cores, espaco, fonte, raio } from '../../theme';
+
 
 const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
   const consultaOriginal = route.params?.consulta;
   const [medicos, setMedicos] = useState([]);
   const [pacientes, setPacientes] = useState([]);
+  const [horarios, setHorarios] = useState([]);
+  const [consultas, setConsultas] = useState([]);
   const [medicoId, setMedicoId] = useState(String(consultaOriginal?.medicoId || ''));
   const [pacienteId, setPacienteId] = useState(String(consultaOriginal?.pacienteId || ''));
-  const [data, setData] = useState(consultaOriginal?.data || '');
+  const [data, setData] = useState(consultaOriginal?.data || paraISO(new Date()));
   const [hora, setHora] = useState(consultaOriginal?.hora || '');
+  // Nova consulta: 1 hora antes. Consultas antigas (sem lembreteMinutos) que
+  // tinham lembrete usavam 1 hora antes.
+  const [lembrete, setLembrete] = useState(
+    String(
+      consultaOriginal
+        ? consultaOriginal.lembreteMinutos ?? (consultaOriginal.notificationId ? 60 : 0)
+        : 60,
+    ),
+  );
+  const [lembretes, setLembretes] = useState({ disponivel: false, motivo: 'Verificando...' });
   const [carregandoListas, setCarregandoListas] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([listarMedicos(), listarPacientes()])
-      .then(([listaMedicos, listaPacientes]) => {
+    Promise.all([
+      listarMedicos(),
+      listarPacientes(),
+      // Sem horários/consultas o formulário ainda funciona, só sem marcar ocupados.
+      listarHorarios().catch(() => []),
+      listarConsultasMock().catch(() => []),
+      verificarLembretes(),
+    ])
+      .then(([listaMedicos, listaPacientes, listaHorarios, listaConsultas, situacaoLembretes]) => {
         if (!ativo) return;
         setMedicos(listaMedicos);
         setPacientes(listaPacientes);
+        setHorarios(listaHorarios);
+        setConsultas(listaConsultas);
+        setLembretes(situacaoLembretes);
+        if (!situacaoLembretes.disponivel) setLembrete('0');
         if (!consultaOriginal) {
           setMedicoId(String(listaMedicos[0]?.id || ''));
           setPacienteId(String(listaPacientes[0]?.id || ''));
@@ -53,27 +91,62 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
     };
   }, [consultaOriginal, navigation]);
 
+  const dias = useMemo(() => {
+    const lista = proximosDias(DIAS_AGENDAMENTO);
+    // Consulta em edição com data fora da faixa continua aparecendo.
+    return consultaOriginal?.data && !lista.includes(consultaOriginal.data)
+      ? [consultaOriginal.data, ...lista].sort()
+      : lista;
+  }, [consultaOriginal]);
+
+  const diasAtendidos = useMemo(() => diasDeAtendimento(dias, medicoId, horarios), [dias, medicoId, horarios]);
+
+  const grade = useMemo(() => {
+    const resultado = horariosParaConsulta({
+      data,
+      medicoId,
+      horarios,
+      consultas,
+      consultaId: consultaOriginal?.id,
+    });
+    const opcoes = resultado.opcoes.map((o) => ({ hora: o.hora, desabilitado: o.ocupado || o.passou }));
+    // Hora salva fora da grade (ex.: 14:45) continua selecionável na edição.
+    if (hora && !opcoes.some((o) => o.hora === hora) && data === consultaOriginal?.data) {
+      opcoes.push({ hora, desabilitado: false });
+      opcoes.sort((a, b) => a.hora.localeCompare(b.hora));
+    }
+    return { ...resultado, opcoes };
+  }, [data, medicoId, horarios, consultas, consultaOriginal, hora]);
+
+  // Consulta nova: ao escolher o médico, vai para o primeiro dia em que ele
+  // atende e ainda tem horário livre (ou, sem atendimento cadastrado, o
+  // primeiro dia com horário livre).
+  useEffect(() => {
+    if (consultaOriginal || carregandoListas || !medicoId) return;
+    const temLivre = (d) =>
+      horariosParaConsulta({ data: d, medicoId, horarios, consultas }).opcoes.some((o) => !o.ocupado && !o.passou);
+    const melhor = dias.find((d) => diasAtendidos.has(d) && temLivre(d)) || dias.find(temLivre);
+    if (melhor) setData(melhor);
+  }, [medicoId, carregandoListas]);
+
+  // Ao trocar médico ou dia, desmarca a hora se ela não estiver livre.
+  useEffect(() => {
+    if (hora && !grade.opcoes.some((o) => o.hora === hora && !o.desabilitado)) setHora('');
+  }, [grade]);
+
+  const nomeMedico = medicos.find((m) => String(m.id) === medicoId)?.nome || 'O médico';
+  const livres = grade.opcoes.filter((o) => !o.desabilitado).length;
+
   const handleSave = async () => {
     setErro('');
-    if (!medicoId || !pacienteId || !/^\d{4}-\d{2}-\d{2}$/.test(data) || !/^\d{2}:\d{2}$/.test(hora)) {
-      setErro('Selecione médico e paciente e informe data (AAAA-MM-DD) e hora (HH:MM).');
+    if (!medicoId || !pacienteId || !data || !hora) {
+      setErro('Escolha paciente, médico, dia e horário.');
       return;
     }
 
     const [ano, mes, dia] = data.split('-').map(Number);
     const [horas, minutos] = hora.split(':').map(Number);
-    const dataHora = new Date(ano, mes - 1, dia, horas, minutos);
-    if (
-      dataHora.getFullYear() !== ano ||
-      dataHora.getMonth() !== mes - 1 ||
-      dataHora.getDate() !== dia ||
-      horas > 23 ||
-      minutos > 59
-    ) {
-      setErro('A data ou hora informada não é válida.');
-      return;
-    }
-    if (dataHora <= new Date()) {
+    if (new Date(ano, mes - 1, dia, horas, minutos) <= new Date()) {
       setErro('A consulta deve ser agendada para uma data e hora futuras.');
       return;
     }
@@ -82,13 +155,15 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
     try {
       const medico = medicos.find((item) => String(item.id) === medicoId);
       const paciente = pacientes.find((item) => String(item.id) === pacienteId);
-      // Depois do aviso de sucesso, oferece o SMS de confirmação e volta para a lista.
+      const minutosLembrete = lembretes.disponivel ? Number(lembrete) : 0;
+      // Depois do aviso, oferece o SMS de confirmação e volta para a lista.
       const concluir = () =>
         oferecerSms({
           telefone: paciente?.telefone,
           mensagem: mensagemAgendamento({ data, hora }, medico?.nome || 'o(a) médico(a)'),
           depois: () => navigation.goBack(),
         });
+
       const salvo = await salvarConsultaMock({
         ...(consultaOriginal || {}),
         medicoId: Number(medicoId),
@@ -97,44 +172,39 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         pacienteNome: paciente?.nome || 'paciente',
         data,
         hora,
+        lembreteMinutos: minutosLembrete,
         notificationId: null,
       });
 
+      const avisos = [];
       if (consultaOriginal?.notificationId) {
         try {
           await cancelarLembreteConsulta(consultaOriginal.notificationId);
         } catch (falhaCancelamento) {
-          alerta(
-            'Consulta salva',
-            `Não foi possível substituir o lembrete anterior: ${falhaCancelamento.message}`,
-            [{ text: 'OK', onPress: concluir }],
-          );
-          return;
+          avisos.push(`Não foi possível apagar o lembrete anterior: ${falhaCancelamento.message}.`);
         }
       }
 
-      let novoLembrete;
-      try {
-        novoLembrete = await agendarLembreteConsulta(salvo, salvo.medicoNome);
-        await salvarConsultaMock({ ...salvo, notificationId: novoLembrete });
-        alerta('Consulta agendada', 'Um lembrete local foi programado para uma hora antes da consulta.', [
-          { text: 'OK', onPress: concluir },
-        ]);
-      } catch (falhaLembrete) {
-        let detalheCancelamento = '';
-        if (novoLembrete) {
-          try {
-            await cancelarLembreteConsulta(novoLembrete);
-          } catch (falhaCancelamento) {
-            detalheCancelamento = ` Não foi possível cancelar a notificação incompleta: ${falhaCancelamento.message}`;
-          }
+      if (minutosLembrete > 0) {
+        let novoLembrete;
+        try {
+          novoLembrete = await agendarLembreteConsulta(salvo, salvo.medicoNome, minutosLembrete);
+          await salvarConsultaMock({ ...salvo, notificationId: novoLembrete });
+          const rotulo = OPCOES_LEMBRETE.find((o) => o.minutos === minutosLembrete)?.rotulo.toLowerCase();
+          avisos.unshift(`Lembrete programado para ${rotulo}.`);
+        } catch (falhaLembrete) {
+          if (novoLembrete) await cancelarLembreteConsulta(novoLembrete).catch(() => {});
+          avisos.unshift(`A consulta foi salva, mas sem lembrete: ${falhaLembrete.message}`);
+          // Não deixa escolher lembrete de novo enquanto a tela estiver aberta.
+          setLembretes({ disponivel: false, motivo: falhaLembrete.message });
         }
-        alerta(
-          'Consulta salva sem lembrete',
-          `A consulta foi salva no mock server, mas não foi possível programar a notificação: ${falhaLembrete.message}.${detalheCancelamento}`,
-          [{ text: 'OK', onPress: concluir }],
-        );
       }
+
+      alerta(
+        'Consulta agendada',
+        [`${formatarData(data)} às ${hora} com ${salvo.medicoNome}.`, ...avisos].join('\n\n'),
+        [{ text: 'OK', onPress: concluir }],
+      );
     } catch (falha) {
       if (sessaoExpirou(falha)) {
         irParaLogin(navigation);
@@ -151,8 +221,8 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
   }
 
   return (
-    // Rolagem + área segura: com o teclado aberto ou em celulares pequenos, os
-    // botões Salvar/Cancelar ficavam fora da tela ou atrás da barra do sistema.
+    // Rolagem + área segura: em celulares pequenos os botões Salvar/Cancelar
+    // ficavam fora da tela ou atrás da barra do sistema.
     <SafeAreaView style={styles.tela} edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
         {!!erro && <AvisoErro texto={erro} />}
@@ -176,30 +246,38 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
           </Picker>
         </View>
 
-        <TituloSecao icone="time-outline" titulo="Quando" />
-        <View style={styles.linha}>
-          <CampoTexto
-            label="Data (AAAA-MM-DD)"
-            value={data}
-            onChangeText={setData}
-            placeholder="2026-12-31"
-            keyboardType="numbers-and-punctuation"
-            editable={!salvando}
-            style={styles.coluna}
-          />
-          <CampoTexto
-            label="Hora (HH:MM)"
-            value={hora}
-            onChangeText={setHora}
-            placeholder="14:30"
-            keyboardType="numbers-and-punctuation"
-            editable={!salvando}
-            style={styles.coluna}
-          />
-        </View>
+        <TituloSecao icone="calendar-outline" titulo="Dia" />
+        <SeletorData dias={dias} valor={data} onChange={setData} destacados={diasAtendidos} disabled={salvando} />
+        {diasAtendidos.size > 0 && (
+          <Text style={styles.ajuda}>• Dias marcados com ponto: {nomeMedico} atende.</Text>
+        )}
 
+        <TituloSecao icone="time-outline" titulo={`Horário — ${formatarData(data)}`} />
         <Text style={styles.ajuda}>
-          O app tentará enviar um lembrete local uma hora antes da consulta.
+          {grade.dentroDoAtendimento
+            ? `Atendimento: ${grade.atendimento.join(' e ')}.`
+            : `${nomeMedico} não tem atendimento cadastrado neste dia. Mostrando 07:00 às 19:30.`}
+          {livres === 0 ? ' Nenhum horário livre: escolha outro dia.' : ''}
+        </Text>
+        <SeletorHora opcoes={grade.opcoes} valor={hora} onChange={setHora} />
+
+        <TituloSecao icone="notifications-outline" titulo="Lembrete" />
+        <View style={[styles.picker, !lembretes.disponivel && styles.pickerDesabilitado]}>
+          <Picker
+            selectedValue={lembretes.disponivel ? lembrete : '0'}
+            onValueChange={setLembrete}
+            enabled={lembretes.disponivel && !salvando}
+            style={[styles.pickerInterno, !lembretes.disponivel && styles.pickerInternoDesabilitado]}
+          >
+            {OPCOES_LEMBRETE.map((opcao) => (
+              <Picker.Item key={opcao.minutos} label={opcao.rotulo} value={String(opcao.minutos)} />
+            ))}
+          </Picker>
+        </View>
+        <Text style={styles.ajuda}>
+          {lembretes.disponivel
+            ? 'Notificação neste aparelho antes da consulta.'
+            : lembretes.motivo}
         </Text>
       </ScrollView>
 
@@ -208,7 +286,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
         onSalvar={handleSave}
         onCancelar={() => navigation.goBack()}
         salvando={salvando}
-        desabilitado={medicos.length === 0 || pacientes.length === 0}
+        desabilitado={medicos.length === 0 || pacientes.length === 0 || !hora}
       />
     </SafeAreaView>
   );
@@ -233,10 +311,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: espaco.md,
   },
+  pickerDesabilitado: { backgroundColor: cores.desabilitado, borderColor: cores.desabilitado },
   pickerInterno: { minHeight: 46, borderWidth: 0, backgroundColor: 'transparent', color: cores.texto },
-  linha: { flexDirection: 'row', gap: espaco.md },
-  coluna: { flex: 1 },
-  ajuda: { color: cores.textoSuave, fontSize: fonte.pequena },
+  pickerInternoDesabilitado: { color: cores.textoDesabilitado },
+  ajuda: { color: cores.textoSuave, fontSize: fonte.pequena, marginBottom: espaco.md },
 });
 
 export default CadastroEdicaoConsultaScreen;

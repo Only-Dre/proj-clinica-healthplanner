@@ -6,6 +6,7 @@ import { AndroidImportance } from 'expo-notifications/build/NotificationChannelM
 import { setNotificationChannelAsync } from 'expo-notifications/build/setNotificationChannelAsync';
 import { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
 import { cancelScheduledNotificationAsync } from 'expo-notifications/build/cancelScheduledNotificationAsync';
+import { formatarData } from '../utils/datas';
 
 setNotificationHandler({
   handleNotification: async () => ({
@@ -22,7 +23,36 @@ const dataHoraConsulta = (consulta) => {
   return new Date(ano, mes - 1, dia, hora, minuto);
 };
 
-export const agendarLembreteConsulta = async (consulta, nomeMedico) => {
+// Opções da caixa "Lembrete" (minutos antes da consulta; 0 = sem lembrete).
+export const OPCOES_LEMBRETE = [
+  { minutos: 0, rotulo: 'Sem lembrete' },
+  { minutos: 15, rotulo: '15 minutos antes' },
+  { minutos: 60, rotulo: '1 hora antes' },
+  { minutos: 1440, rotulo: '1 dia antes' },
+];
+
+// Diz, antes de salvar, se este aparelho consegue agendar lembretes. A tela
+// deixa a caixa "Lembrete" desabilitada (cinza) com o motivo quando não dá.
+export const verificarLembretes = async () => {
+  if (Platform.OS === 'web') {
+    return { disponivel: false, motivo: 'Lembretes só funcionam no app do celular, não no navegador.' };
+  }
+  try {
+    const permissao = await getPermissionsAsync();
+    if (!permissao.granted && permissao.canAskAgain === false) {
+      return {
+        disponivel: false,
+        motivo: 'As notificações do app estão bloqueadas. Libere nos ajustes do aparelho para usar lembretes.',
+      };
+    }
+    return { disponivel: true, motivo: '' };
+  } catch (e) {
+    // Ex.: módulo nativo ausente nesta versão do Expo Go
+    return { disponivel: false, motivo: `Este aparelho não permite agendar lembretes (${e.message}).` };
+  }
+};
+
+export const agendarLembreteConsulta = async (consulta, nomeMedico, minutosAntes = 60) => {
   if (Platform.OS === 'web') {
     throw new Error('Notificações locais estão disponíveis somente no aplicativo mobile.');
   }
@@ -43,13 +73,14 @@ export const agendarLembreteConsulta = async (consulta, nomeMedico) => {
   }
 
   const consultaEm = dataHoraConsulta(consulta);
-  const umaHoraAntes = new Date(consultaEm.getTime() - 60 * 60 * 1000);
-  const lembreteEm = umaHoraAntes > new Date() ? umaHoraAntes : consultaEm;
+  const antes = new Date(consultaEm.getTime() - minutosAntes * 60 * 1000);
+  // Se a antecedência já passou (consulta muito próxima), avisa na hora da consulta.
+  const lembreteEm = antes > new Date() ? antes : consultaEm;
 
   return scheduleNotificationAsync({
     content: {
       title: 'Lembrete de consulta',
-      body: `Sua consulta com ${nomeMedico} está marcada para ${consulta.data} às ${consulta.hora}.`,
+      body: `Sua consulta com ${nomeMedico} está marcada para ${formatarData(consulta.data)} às ${consulta.hora}.`,
       data: { consultaId: consulta.id },
     },
     trigger: {

@@ -7,7 +7,8 @@ import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
 import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
-import { cancelarLembreteConsulta } from '../../services/notificacoes';
+import { cancelarLembreteConsulta, OPCOES_LEMBRETE } from '../../services/notificacoes';
+import { formatarData } from '../../utils/datas';
 import { mensagemCancelamento, oferecerSms } from '../../services/sms';
 import { irParaLogin, listarMedicos, listarPacientes, sessaoExpirou } from '../../services/api';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
@@ -118,7 +119,16 @@ const Consulta = ({ navigation }) => {
               <View style={styles.cardInfo}>
                 <Text style={styles.nome}>{nomePorId(pacientes, item.pacienteId)}</Text>
                 <LinhaInfo icone="medkit-outline" texto={`Médico(a): ${nomePorId(medicos, item.medicoId)}`} />
-                <LinhaInfo icone="time-outline" texto={`Data: ${item.data} às ${item.hora}`} />
+                <LinhaInfo icone="time-outline" texto={`Data: ${formatarData(item.data)} às ${item.hora}`} />
+                {!!item.notificationId && (
+                  <LinhaInfo
+                    icone="notifications-outline"
+                    texto={`Lembrete: ${
+                      OPCOES_LEMBRETE.find((o) => o.minutos === item.lembreteMinutos)?.rotulo.toLowerCase() ||
+                      'ativado'
+                    }`}
+                  />
+                )}
               </View>
             </View>
             <View style={styles.acoes}>
