@@ -239,7 +239,7 @@ desenvolvimento; a senha fica gravada com BCrypt):
 
 Os três aparecem como botões de **acesso rápido** na tela de login (somente para testes). O
 médico e o paciente ficam ligados ao cadastro com o mesmo e-mail (João de Oliveira e Lucas
-Pereira).
+Pereira): a ligação é feita ao subir a API e conferida de novo a cada login.
 
 ## Como executar
 
@@ -389,7 +389,7 @@ npm run test:unit
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
 | `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta e separação próximas/histórico, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
-| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta. **20 de 20.** |
+| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. **21 de 21.** |
 
 O e2e cria e apaga um médico de verdade na API. Capturas de tela das falhas ficam em
 `front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (Google Chrome, contra a
@@ -464,8 +464,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
   O médico só consulta a agenda, os pacientes e o histórico, e define o próprio preço.
 - Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
   testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
-- O login do médico e do paciente é ligado ao cadastro pelo e-mail na primeira subida da API;
-  não há tela para criar novos logins de médico ou paciente.
+- O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar
+  novos logins de médico ou paciente.
 - Não implementados: Bluetooth, push, sincronização em segundo plano e multithread.
 - O SMS não é automático: o app abre o app de mensagens e o usuário confirma o envio.
 - A agenda do médico liga o usuário ao cadastro de médico pelo e-mail; sem médico com o mesmo
