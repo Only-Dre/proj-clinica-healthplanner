@@ -7,9 +7,14 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+
+import br.com.healthplanner.back.model.Usuario;
+import br.com.healthplanner.back.repository.UsuarioRepository;
 
 // Dados iniciais: médico 1 (joao@clinica.com) e paciente 1 (lucas@exemplo.com)
 // têm login. O banco é compartilhado entre os testes: a paciente 2 (Fernanda)
@@ -20,6 +25,12 @@ class PerfisTest {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private UsuarioRepository usuarios;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private ApiCliente recepcao;
     private ApiCliente medico;
@@ -111,6 +122,19 @@ class PerfisTest {
         // Mudar o preço depois não altera a consulta já marcada
         medico.enviar("PUT", "/medicos/1/valor-consulta", "{\"valorConsulta\":300}");
         assertThat(ApiCliente.campo(recepcao.get("/consultas/" + id).body(), "valor")).isEqualTo("275.50");
+    }
+
+    @Test
+    void loginLigaOMedicoAoCadastroCriadoDepoisDoUsuario() throws Exception {
+        usuarios.save(new Usuario("Dra. Ana", "ana.teste@clinica.com", passwordEncoder.encode("ana123"), "medico"));
+        HttpResponse<String> criado = recepcao.enviar("POST", "/medicos",
+                "{\"nome\":\"Ana Teste\",\"especialidade\":\"Pediatria\",\"email\":\"ana.teste@clinica.com\"}");
+        String medicoId = ApiCliente.campo(criado.body(), "id");
+
+        ApiCliente ana = new ApiCliente(port).entrar("ana.teste@clinica.com", "ana123");
+        assertThat(ApiCliente.campo(ana.get("/perfil").body(), "medicoId")).isEqualTo(medicoId);
+        assertThat(ana.enviar("PUT", "/medicos/" + medicoId + "/valor-consulta", "{\"valorConsulta\":150}")
+                .statusCode()).isEqualTo(200);
     }
 
     @Test
