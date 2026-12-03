@@ -97,3 +97,37 @@ test('marca os dias em que o médico atende', () => {
   const dias = proximosDias(7, new Date(2026, 11, 14));
   assert.deepEqual([...diasDeAtendimento(dias, 1, horarios)], ['2026-12-14']);
 });
+
+test('somente atendimento: dia sem atendimento não tem horários', () => {
+  const r = horariosParaConsulta({
+    data: '2026-12-16',
+    medicoId: 1,
+    horarios,
+    agora: new Date(2026, 11, 1),
+    somenteAtendimento: true,
+  });
+  assert.deepEqual(r.opcoes, []);
+});
+
+test('consulta cancelada não ocupa o horário', () => {
+  const r = horariosParaConsulta({
+    data: '2026-12-14',
+    medicoId: 1,
+    horarios,
+    consultas: [{ id: 9, medicoId: 1, data: '2026-12-14', hora: '08:30', status: 'cancelada' }],
+    agora: new Date(2026, 11, 1),
+  });
+  assert.equal(r.opcoes.find((o) => o.hora === '08:30').ocupado, false);
+});
+
+test('horas ocupadas sem id (pedido do paciente, remarcação) também bloqueiam o horário', () => {
+  const r = horariosParaConsulta({
+    data: '2026-12-14',
+    medicoId: '1',
+    horarios,
+    consultas: [{ medicoId: '1', data: '2026-12-14', hora: '09:00' }],
+    agora: new Date(2026, 11, 1),
+    somenteAtendimento: true,
+  });
+  assert.equal(r.opcoes.find((o) => o.hora === '09:00').ocupado, true);
+});

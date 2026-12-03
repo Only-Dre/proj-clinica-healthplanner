@@ -1,15 +1,24 @@
 // Horários de atendimento de cada médico: listar, cadastrar, editar e excluir.
 // Médicos e horários vêm da API (porta 3002).
+// Recepção: todos os médicos. Médico ("Meus horários"): só os dele. Mudar um
+// horário pode deixar consultas fora do atendimento; a tela avisa e leva o
+// médico para remarcá-las.
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Botao from '../../components/Botao';
 import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import { alerta } from '../../utils/alerta';
-import { irParaLogin, listarMedicos, sessaoExpirou } from '../../services/api';
-import { excluirHorario, listarHorarios, salvarHorario } from '../../services/consultas';
+import { irParaLogin, listarMedicos, sessaoExpirou, usuarioSalvo } from '../../services/api';
+import {
+  excluirHorario,
+  listarConsultasMock,
+  listarHorarios,
+  salvarHorario,
+} from '../../services/consultas';
+import { consultasARemarcar } from '../../utils/agenda';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 import { comValorAtual, gerarHorarios } from '../../utils/datas';
 import { DIAS, validarHorario } from '../../utils/horarios';
@@ -31,12 +40,25 @@ const HorariosScreen = ({ navigation }) => {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  const [ehMedico, setEhMedico] = useState(false);
+
+  useLayoutEffect(() => {
+    if (ehMedico) navigation.setOptions({ title: 'Meus horários' });
+  }, [navigation, ehMedico]);
 
   const carregar = async () => {
     setCarregando(true);
     setErro('');
     try {
-      const [listaMedicos, listaHorarios] = await Promise.all([listarMedicos(), listarHorarios()]);
+      const [todos, listaHorarios, usuario] = await Promise.all([
+        listarMedicos(),
+        listarHorarios(),
+        usuarioSalvo(),
+      ]);
+      const medico = usuario?.perfil === 'medico';
+      // O médico só vê e altera os próprios horários (a API também confere)
+      const listaMedicos = medico ? todos.filter((m) => String(m.id) === String(usuario.medicoId)) : todos;
+      setEhMedico(medico);
       setMedicos(listaMedicos);
       setHorarios(listaHorarios);
       setForm((f) => (f.medicoId ? f : vazio(String(listaMedicos[0]?.id || ''))));
@@ -71,10 +93,33 @@ const HorariosScreen = ({ navigation }) => {
       await salvarHorario({ ...form, medicoId: Number(form.medicoId) });
       setForm(vazio(form.medicoId));
       await carregar();
+      await avisarRemarcacoes(form.medicoId);
     } catch (e) {
       setErro(e.message);
     } finally {
       setSalvando(false);
+    }
+  };
+
+  // A API marca as consultas que ficaram fora do novo atendimento; o médico
+  // precisa remarcá-las.
+  const avisarRemarcacoes = async (medicoId) => {
+    try {
+      const pendentes = consultasARemarcar(await listarConsultasMock()).filter(
+        (c) => String(c.medicoId) === String(medicoId),
+      );
+      if (pendentes.length === 0) return;
+      const texto = `${pendentes.length} consulta(s) ficaram fora dos horários de atendimento e precisam ser remarcadas.`;
+      if (ehMedico) {
+        alerta('Remarque as consultas', texto, [
+          { text: 'Depois', style: 'cancel' },
+          { text: 'Remarcar agora', onPress: () => navigation.navigate('Remarcacoes') },
+        ]);
+      } else {
+        alerta('Consultas a remarcar', `${texto} O médico vê o aviso ao entrar no app.`);
+      }
+    } catch {
+      // O aviso é só uma conveniência; a lista de remarcações continua no menu do médico
     }
   };
 
@@ -89,6 +134,7 @@ const HorariosScreen = ({ navigation }) => {
             await excluirHorario(horario.id);
             if (form.id === horario.id) setForm(vazio(form.medicoId));
             await carregar();
+            await avisarRemarcacoes(horario.medicoId);
           } catch (e) {
             alerta('Não foi possível excluir', e.message);
           }
@@ -128,18 +174,28 @@ const HorariosScreen = ({ navigation }) => {
           <View style={styles.cartao}>
             <Text style={styles.titulo}>{form.id ? 'Editar horário' : 'Novo horário'}</Text>
 
-            <Text style={styles.label}>Médico(a)</Text>
-            <View style={styles.picker}>
-              <Picker
-                selectedValue={String(form.medicoId)}
-                onValueChange={alterar('medicoId')}
-                style={styles.pickerInterno}
-              >
-                {medicos.map((m) => (
-                  <Picker.Item key={m.id} label={m.nome} value={String(m.id)} />
-                ))}
-              </Picker>
-            </View>
+            {ehMedico ? (
+              <Text style={styles.ajudaMedico}>
+                {medicos.length
+                  ? 'Ao mudar ou excluir um horário, as consultas que ficarem fora dele precisam ser remarcadas por você.'
+                  : 'Seu login não está ligado a um cadastro de médico. Fale com a recepção.'}
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.label}>Médico(a)</Text>
+                <View style={styles.picker}>
+                  <Picker
+                    selectedValue={String(form.medicoId)}
+                    onValueChange={alterar('medicoId')}
+                    style={styles.pickerInterno}
+                  >
+                    {medicos.map((m) => (
+                      <Picker.Item key={m.id} label={m.nome} value={String(m.id)} />
+                    ))}
+                  </Picker>
+                </View>
+              </>
+            )}
 
             <Text style={styles.label}>Dia da semana</Text>
             <View style={styles.picker}>
@@ -238,6 +294,7 @@ const styles = StyleSheet.create({
   },
   titulo: { fontSize: fonte.media, fontWeight: '700', color: cores.texto, marginBottom: espaco.md },
   label: { fontSize: fonte.pequena, fontWeight: '600', color: cores.texto, marginBottom: espaco.xs + 2 },
+  ajudaMedico: { fontSize: fonte.pequena, color: cores.textoSuave, marginBottom: espaco.md },
   picker: {
     borderWidth: 1.5,
     borderColor: cores.borda,

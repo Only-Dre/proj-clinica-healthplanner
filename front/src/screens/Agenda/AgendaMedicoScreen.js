@@ -138,6 +138,7 @@ const AgendaMedicoScreen = ({ navigation }) => {
           <View style={styles.item}>
             <Text style={styles.hora}>{item.hora}</Text>
             <Text style={styles.paciente}>{nomePaciente(item.pacienteId)}</Text>
+            {!!item.precisaRemarcar && <Text style={styles.remarcar}>A remarcar</Text>}
           </View>
         )}
         ListEmptyComponent={<ListaVazia icone="calendar-clear-outline" texto="Nenhuma consulta marcada." />}
@@ -201,6 +202,7 @@ const styles = StyleSheet.create({
   },
   hora: { fontSize: fonte.media, fontWeight: '800', color: cores.primaria, width: 56 },
   paciente: { flex: 1, fontSize: fonte.normal, color: cores.texto, fontWeight: '600' },
+  remarcar: { color: cores.alerta, fontWeight: '700', fontSize: fonte.pequena },
 });
 
 export default AgendaMedicoScreen;

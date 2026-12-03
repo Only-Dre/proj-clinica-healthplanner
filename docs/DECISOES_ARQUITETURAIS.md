@@ -117,3 +117,19 @@ consulta guarda o valor do médico no momento em que foi marcada.
 **Consequência:** "Meus pacientes" e "Minhas consultas" saem da mesma API sem regra no app.
 Consultas canceladas ocupam espaço no banco e precisam ser filtradas nas listas de trabalho.
 Os botões de acesso rápido do login são só para testes e devem sair antes da publicação.
+
+## DA-13 — Médico decide os horários e remarca; paciente pede e a recepção responde
+
+**Contexto:** o médico precisava decidir a própria agenda, e o paciente, pedir consultas, sem
+tirar da recepção o controle de quem é marcado.
+**Decisão:** o médico altera só os próprios horários. Toda mudança de horário recalcula, no
+servidor, as consultas futuras do médico: as que ficaram fora do atendimento recebem
+`precisaRemarcar` e só podem ser remarcadas pelo médico para dentro do novo atendimento
+(`PUT /consultas/{id}/remarcar`). O paciente cria um **pedido** (`/pedidos`), que só vira
+consulta quando a recepção aceita, com as mesmas regras do agendamento; recusar exige motivo.
+O paciente vê só as horas ocupadas do médico (`/medicos/{id}/horarios-ocupados`), não as
+consultas de outros pacientes. As regras de agenda foram reunidas em `AgendaService`.
+**Consequência:** a remarcação é obrigatória na prática (aviso no menu até resolver), mas não
+bloqueia o médico de usar o app. Não há aviso fora do app (push/SMS automático) quando um pedido
+é respondido ou uma consulta é remarcada, e o lembrete local do aparelho da recepção não
+acompanha a remarcação.
