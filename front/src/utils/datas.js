@@ -80,6 +80,8 @@ export const EXPEDIENTE_PADRAO = { inicio: '07:00', fim: '20:00' };
 // Horários que podem ser escolhidos para uma consulta do médico na data.
 // Usa os horários de atendimento do dia; se o médico não atende nesse dia,
 // oferece o expediente padrão e avisa com dentroDoAtendimento = false.
+// Com somenteAtendimento (pedido do paciente, remarcação do médico), um dia
+// sem atendimento não tem opções.
 export const horariosParaConsulta = ({
   data,
   medicoId,
@@ -88,6 +90,7 @@ export const horariosParaConsulta = ({
   consultaId,
   agora = new Date(),
   passo = 30,
+  somenteAtendimento = false,
 }) => {
   const dia = diaSemanaDe(data);
   const atendimento = horarios
@@ -96,7 +99,9 @@ export const horariosParaConsulta = ({
 
   const faixas = atendimento.length
     ? atendimento.map((h) => [h.horaInicio, h.horaFim])
-    : [[EXPEDIENTE_PADRAO.inicio, EXPEDIENTE_PADRAO.fim]];
+    : somenteAtendimento
+      ? []
+      : [[EXPEDIENTE_PADRAO.inicio, EXPEDIENTE_PADRAO.fim]];
   const horas = [...new Set(faixas.flatMap(([ini, fim]) => gerarHorarios(ini, fim, passo, false)))].sort();
 
   const ocupadas = new Set(
@@ -105,7 +110,9 @@ export const horariosParaConsulta = ({
         (c) =>
           String(c.medicoId) === String(medicoId) &&
           c.data === data &&
-          String(c.id) !== String(consultaId),
+          c.status !== 'cancelada' &&
+          // Só ignora a própria consulta em edição; horas ocupadas sem id contam sempre
+          (consultaId === undefined || String(c.id) !== String(consultaId)),
       )
       .map((c) => c.hora),
   );

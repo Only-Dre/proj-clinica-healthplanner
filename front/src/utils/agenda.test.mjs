@@ -1,7 +1,14 @@
 // Rode com: npm run test:unit
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agendaDoMedico, hojeISO, separarHistorico, situacaoConsulta } from './agenda.js';
+import {
+  agendaDoMedico,
+  consultasARemarcar,
+  hojeISO,
+  separarHistorico,
+  situacaoConsulta,
+  situacaoPedido,
+} from './agenda.js';
 
 test('hojeISO usa a data local com zeros à esquerda', () => {
   assert.equal(hojeISO(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
@@ -60,4 +67,23 @@ test('separa próximas (mais perto primeiro) e histórico (mais recente primeiro
   );
   assert.deepEqual(proximas.map((c) => c.id), [2, 1]);
   assert.deepEqual(historico.map((c) => c.id), [5, 4, 3]);
+});
+
+test('consulta futura fora dos novos horários do médico fica "A remarcar" e continua nas próximas', () => {
+  const agora = new Date(2027, 0, 10, 12, 0);
+  const consultas = [
+    { id: 1, data: '2027-01-12', hora: '09:00', precisaRemarcar: true },
+    { id: 2, data: '2027-01-11', hora: '09:00', precisaRemarcar: false },
+    { id: 3, data: '2027-01-05', hora: '09:00', precisaRemarcar: true },
+  ];
+  assert.equal(situacaoConsulta(consultas[0], agora), 'A remarcar');
+  assert.equal(situacaoConsulta(consultas[2], agora), 'Realizada');
+  assert.deepEqual(consultasARemarcar(consultas, agora).map((c) => c.id), [1]);
+  assert.deepEqual(separarHistorico(consultas, agora).proximas.map((c) => c.id), [2, 1]);
+});
+
+test('rótulo do pedido de consulta', () => {
+  assert.equal(situacaoPedido({ status: 'pendente' }), 'Aguardando recepção');
+  assert.equal(situacaoPedido({ status: 'recusado' }), 'Recusado');
+  assert.equal(situacaoPedido({ status: 'cancelado' }), 'Desistiu');
 });

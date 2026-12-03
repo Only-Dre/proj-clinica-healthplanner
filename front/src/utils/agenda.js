@@ -9,21 +9,31 @@ export const hojeISO = (agora = new Date()) => {
 export const cancelada = (consulta) => consulta.status === 'cancelada';
 
 // Situação para mostrar ao usuário. "Realizada" não vem da API: é uma consulta
-// agendada cujo horário já passou.
+// agendada cujo horário já passou. "A remarcar": o médico mudou os horários e a
+// consulta ficou fora do atendimento (precisaRemarcar).
 export const situacaoConsulta = (consulta, agora = new Date()) => {
   if (cancelada(consulta)) return 'Cancelada';
   const [ano, mes, dia] = consulta.data.split('-').map(Number);
   const [h, m] = consulta.hora.split(':').map(Number);
-  return new Date(ano, mes - 1, dia, h, m) <= agora ? 'Realizada' : 'Agendada';
+  if (new Date(ano, mes - 1, dia, h, m) <= agora) return 'Realizada';
+  return consulta.precisaRemarcar ? 'A remarcar' : 'Agendada';
 };
+
+const ehProxima = (situacao) => situacao === 'Agendada' || situacao === 'A remarcar';
+
+// Consultas futuras que o médico precisa remarcar, da mais perto para a mais longe.
+export const consultasARemarcar = (consultas, agora = new Date()) =>
+  consultas
+    .filter((c) => situacaoConsulta(c, agora) === 'A remarcar')
+    .sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
 
 // Próximas (agendadas, da mais perto para a mais longe) e histórico
 // (realizadas e canceladas, da mais recente para a mais antiga).
 export const separarHistorico = (consultas, agora = new Date()) => {
   const ordem = (a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora);
-  const proximas = consultas.filter((c) => situacaoConsulta(c, agora) === 'Agendada').sort(ordem);
+  const proximas = consultas.filter((c) => ehProxima(situacaoConsulta(c, agora))).sort(ordem);
   const historico = consultas
-    .filter((c) => situacaoConsulta(c, agora) !== 'Agendada')
+    .filter((c) => !ehProxima(situacaoConsulta(c, agora)))
     .sort((a, b) => ordem(b, a));
   return { proximas, historico };
 };
@@ -41,3 +51,12 @@ export const agendaDoMedico = (consultas, medicoId, hoje = hojeISO()) => {
   }
   return dias;
 };
+
+// Rótulo do pedido de consulta para o selo da tela.
+const ROTULOS_PEDIDO = {
+  pendente: 'Aguardando recepção',
+  aceito: 'Aceito',
+  recusado: 'Recusado',
+  cancelado: 'Desistiu',
+};
+export const situacaoPedido = (pedido) => ROTULOS_PEDIDO[pedido.status] || pedido.status;

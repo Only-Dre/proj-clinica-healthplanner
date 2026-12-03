@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BotaoMenu from '../../components/BotaoMenu';
 import { useStorage } from '../../hooks/useStorage';
 import { irParaLogin, logout } from '../../services/api';
+import { listarConsultasMock, listarPedidos } from '../../services/consultas';
+import { consultasARemarcar } from '../../utils/agenda';
 import { alerta } from '../../utils/alerta';
 import { cores, espaco, fonte, raio } from '../../theme';
 
@@ -29,6 +32,7 @@ const MENU = {
     { icone: 'medkit-outline', titulo: 'Médico(a)s', descricao: 'Cadastro e contatos', tela: 'Medicos' },
     { icone: 'people-outline', titulo: 'Pacientes', descricao: 'Fichas e histórico', tela: 'Pacientes' },
     { icone: 'calendar-outline', titulo: 'Consultas', descricao: 'Agendar e cancelar', tela: 'Consultas' },
+    { icone: 'mail-unread-outline', titulo: 'Pedidos de consulta', descricao: 'Aceitar ou recusar', tela: 'Pedidos' },
     { icone: 'today-outline', titulo: 'Agenda do médico', descricao: 'Próximas consultas por dia', tela: 'AgendaMedico' },
     { icone: 'ribbon-outline', titulo: 'Especialidades', descricao: 'Áreas de atendimento', tela: 'Especialidades' },
     { icone: 'time-outline', titulo: 'Horários', descricao: 'Agenda semanal dos médicos', tela: 'Horarios' },
@@ -36,6 +40,8 @@ const MENU = {
   ],
   medico: [
     { icone: 'today-outline', titulo: 'Minha agenda', descricao: 'Próximas consultas por dia', tela: 'AgendaMedico' },
+    { icone: 'time-outline', titulo: 'Meus horários', descricao: 'Dias e horas de atendimento', tela: 'Horarios' },
+    { icone: 'swap-horizontal-outline', titulo: 'Remarcar consultas', descricao: 'Fora dos seus horários', tela: 'Remarcacoes' },
     { icone: 'people-outline', titulo: 'Meus pacientes', descricao: 'Quem você atende e histórico', tela: 'Pacientes' },
     { icone: 'cash-outline', titulo: 'Valor da consulta', descricao: 'Defina o seu preço', tela: 'ValorConsulta' },
     LOCALIZACAO,
@@ -44,16 +50,40 @@ const MENU = {
     {
       icone: 'calendar-outline',
       titulo: 'Minhas consultas',
-      descricao: 'Próximas e histórico',
+      descricao: 'Próximas, pedidos e histórico',
       tela: 'HistoricoConsultas',
     },
+    { icone: 'add-circle-outline', titulo: 'Pedir consulta', descricao: 'Escolha médico, dia e hora', tela: 'PedirConsulta' },
     LOCALIZACAO,
   ],
+};
+
+// Aviso no topo do menu quando há algo esperando o usuário
+const AVISO = {
+  medico: { tela: 'Remarcacoes', texto: (n) => `Você precisa remarcar ${n} consulta(s) que ficaram fora dos seus horários.` },
+  recepcao: { tela: 'Pedidos', texto: (n) => `${n} pedido(s) de consulta aguardando resposta.` },
+};
+
+const contarPendencias = async (perfil) => {
+  if (perfil === 'medico') return consultasARemarcar(await listarConsultasMock()).length;
+  if (perfil === 'recepcao') return (await listarPedidos()).filter((p) => p.status === 'pendente').length;
+  return 0;
 };
 
 const MenuScreen = ({ navigation }) => {
   const { getItem } = useStorage();
   const [usuario, setUsuario] = useState(null);
+  const [pendencias, setPendencias] = useState(0);
+
+  // Recontado sempre que o menu volta a aparecer (ex.: depois de remarcar)
+  useFocusEffect(
+    useCallback(() => {
+      if (!usuario) return;
+      contarPendencias(usuario.perfil)
+        .then(setPendencias)
+        .catch(() => setPendencias(0));
+    }, [usuario]),
+  );
 
   useEffect(() => {
     getItem('usuario').then((texto) => {
@@ -106,6 +136,18 @@ const MenuScreen = ({ navigation }) => {
           </View>
         </View>
 
+        {pendencias > 0 && AVISO[usuario?.perfil] && (
+          <Pressable
+            onPress={() => navigation.navigate(AVISO[usuario.perfil].tela)}
+            style={styles.aviso}
+            accessibilityRole="button"
+          >
+            <Ionicons name="alert-circle" size={22} color={cores.alerta} />
+            <Text style={styles.avisoTexto}>{AVISO[usuario.perfil].texto(pendencias)}</Text>
+            <Ionicons name="chevron-forward" size={20} color={cores.alerta} />
+          </Pressable>
+        )}
+
         <Text style={styles.secao}>Escolha qual seção deseja iniciar.</Text>
         <View style={styles.grid}>
           {usuario &&
@@ -140,6 +182,15 @@ const styles = StyleSheet.create({
   ola: { fontSize: fonte.titulo, fontWeight: '700', color: cores.texto },
   subtitulo: { fontSize: fonte.normal, color: cores.textoSuave, marginTop: 2 },
   secao: { fontSize: fonte.normal, color: cores.textoSuave },
+  aviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.sm,
+    backgroundColor: cores.alertaClaro,
+    borderRadius: raio.lg,
+    padding: espaco.lg,
+  },
+  avisoTexto: { flex: 1, color: cores.alerta, fontWeight: '700', fontSize: fonte.normal },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.md },
   sair: {
     flexDirection: 'row',

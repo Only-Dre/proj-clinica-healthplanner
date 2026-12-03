@@ -1,29 +1,28 @@
 // Próximas consultas e histórico (realizadas e canceladas).
-// - Paciente logado ("Minhas consultas"): as dele, sem parâmetro.
+// - Paciente logado ("Minhas consultas"): as dele e os pedidos de consulta, sem parâmetro.
 // - Médico ou recepção: histórico de um paciente (route.params.paciente).
 //   A API já limita o médico às consultas dele.
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Botao from '../../components/Botao';
 import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import LinhaInfo from '../../components/LinhaInfo';
+import Selo from '../../components/Selo';
 import { irParaLogin, listarMedicos, request, sessaoExpirou } from '../../services/api';
+import { desistirPedido, listarPedidos } from '../../services/consultas';
+import { alerta } from '../../utils/alerta';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
-import { separarHistorico, situacaoConsulta } from '../../utils/agenda';
+import { separarHistorico, situacaoConsulta, situacaoPedido } from '../../utils/agenda';
 import { formatarData, rotuloDia } from '../../utils/datas';
 import { formatarMoeda } from '../../utils/moeda';
-
-const CORES_SITUACAO = {
-  Agendada: { fundo: cores.primariaClara, texto: cores.primariaEscura },
-  Realizada: { fundo: '#E7F4EA', texto: cores.sucesso },
-  Cancelada: { fundo: cores.perigoClaro, texto: cores.perigo },
-};
 
 const HistoricoConsultasScreen = ({ route, navigation }) => {
   const paciente = route.params?.paciente;
   const [consultas, setConsultas] = useState([]);
   const [medicos, setMedicos] = useState([]);
+  const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
@@ -35,12 +34,15 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
     setCarregando(true);
     setErro('');
     try {
-      const [lista, listaMedicos] = await Promise.all([
+      const [lista, listaMedicos, listaPedidos] = await Promise.all([
         request(paciente ? `/consultas?pacienteId=${paciente.id}` : '/consultas'),
         listarMedicos(),
+        paciente ? [] : listarPedidos(),
       ]);
       setConsultas(lista);
       setMedicos(listaMedicos);
+      // Aceitos já viraram consulta; desistências não interessam mais
+      setPedidos(listaPedidos.filter((p) => p.status === 'pendente' || p.status === 'recusado'));
     } catch (e) {
       if (sessaoExpirou(e)) {
         irParaLogin(navigation);
@@ -62,8 +64,28 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
     return <Carregando texto="Carregando consultas..." />;
   }
 
+  const desistir = (pedido) =>
+    alerta('Desistir do pedido', `Desistir do pedido de ${formatarData(pedido.data)} às ${pedido.hora}?`, [
+      { text: 'Voltar', style: 'cancel' },
+      {
+        text: 'Desistir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await desistirPedido(pedido.id);
+            await carregar();
+          } catch (e) {
+            alerta('Não foi possível desistir', e.message);
+          }
+        },
+      },
+    ]);
+
   const { proximas, historico } = separarHistorico(consultas);
   const secoes = [
+    ...(pedidos.length
+      ? [{ title: `Pedidos (${pedidos.length})`, data: pedidos.map((p) => ({ ...p, ehPedido: true })) }]
+      : []),
     { title: `Próximas (${proximas.length})`, data: proximas, vazio: 'Nenhuma consulta marcada.' },
     { title: `Histórico (${historico.length})`, data: historico, vazio: 'Nenhuma consulta no histórico.' },
   ];
@@ -73,7 +95,7 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.tela} edges={['bottom', 'left', 'right']}>
       <SectionList
         sections={secoes}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item) => `${item.ehPedido ? 'p' : 'c'}${item.id}`}
         contentContainerStyle={styles.lista}
         stickySectionHeadersEnabled={false}
         onRefresh={carregar}
@@ -86,10 +108,31 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
           </View>
         )}
         renderItem={({ item }) => {
+          if (item.ehPedido) {
+            const pendente = item.status === 'pendente';
+            return (
+              <View style={[styles.card, styles.cardPedido]}>
+                <View style={styles.info}>
+                  <View style={styles.linhaTopo}>
+                    <Text style={styles.nome} numberOfLines={1}>
+                      {item.medicoNome}
+                    </Text>
+                    <Selo texto={situacaoPedido(item)} />
+                  </View>
+                  <LinhaInfo icone="time-outline" texto={`Pedido para ${formatarData(item.data)} às ${item.hora}`} />
+                  {!!item.motivoRecusa && (
+                    <LinhaInfo icone="information-circle-outline" texto={`Motivo: ${item.motivoRecusa}`} />
+                  )}
+                  {pendente && (
+                    <Botao titulo="Desistir do pedido" variante="contorno" compacto onPress={() => desistir(item)} />
+                  )}
+                </View>
+              </View>
+            );
+          }
           const situacao = situacaoConsulta(item);
           const { dia, mes } = rotuloDia(item.data);
           const medico = medicoDe(item.medicoId);
-          const corSituacao = CORES_SITUACAO[situacao];
           return (
             <View style={[styles.card, situacao === 'Cancelada' && styles.cardCancelado]}>
               <View style={styles.data}>
@@ -101,13 +144,16 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
                   <Text style={styles.nome} numberOfLines={1}>
                     {item.medicoNome || medico?.nome}
                   </Text>
-                  <Text style={[styles.situacao, { backgroundColor: corSituacao.fundo, color: corSituacao.texto }]}>
-                    {situacao}
-                  </Text>
+                  <Selo texto={situacao} />
                 </View>
                 {!!medico?.especialidade && <LinhaInfo icone="ribbon-outline" texto={medico.especialidade} />}
                 <LinhaInfo icone="time-outline" texto={`${formatarData(item.data)} às ${item.hora}`} />
                 <LinhaInfo icone="cash-outline" texto={formatarMoeda(item.valor)} />
+                {situacao === 'A remarcar' && (
+                  <Text style={styles.aviso}>
+                    O médico mudou os horários de atendimento e vai remarcar esta consulta.
+                  </Text>
+                )}
               </View>
             </View>
           );
@@ -137,6 +183,7 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   cardCancelado: { opacity: 0.7 },
+  cardPedido: { borderLeftWidth: 4, borderLeftColor: cores.alerta },
   data: {
     width: 52,
     alignItems: 'center',
@@ -150,14 +197,7 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: espaco.xs },
   linhaTopo: { flexDirection: 'row', alignItems: 'center', gap: espaco.sm },
   nome: { flex: 1, fontSize: fonte.media, fontWeight: '700', color: cores.texto },
-  situacao: {
-    fontSize: 12,
-    fontWeight: '700',
-    paddingHorizontal: espaco.sm,
-    paddingVertical: 2,
-    borderRadius: raio.total,
-    overflow: 'hidden',
-  },
+  aviso: { color: cores.alerta, fontSize: fonte.pequena, fontWeight: '600' },
 });
 
 export default HistoricoConsultasScreen;

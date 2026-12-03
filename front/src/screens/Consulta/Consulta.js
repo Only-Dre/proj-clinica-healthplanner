@@ -8,7 +8,7 @@ import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
 import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
 import { cancelarLembreteConsulta, OPCOES_LEMBRETE } from '../../services/notificacoes';
-import { cancelada } from '../../utils/agenda';
+import { cancelada, situacaoConsulta } from '../../utils/agenda';
 import { formatarData } from '../../utils/datas';
 import { formatarMoeda } from '../../utils/moeda';
 import { mensagemCancelamento, oferecerSms } from '../../services/sms';
@@ -124,6 +124,9 @@ const Consulta = ({ navigation }) => {
                 <LinhaInfo icone="medkit-outline" texto={`Médico(a): ${nomePorId(medicos, item.medicoId)}`} />
                 <LinhaInfo icone="time-outline" texto={`Data: ${formatarData(item.data)} às ${item.hora}`} />
                 <LinhaInfo icone="cash-outline" texto={formatarMoeda(item.valor)} />
+                {situacaoConsulta(item) === 'A remarcar' && (
+                  <LinhaInfo icone="alert-circle-outline" texto="A remarcar: ficou fora dos horários do médico" />
+                )}
                 {!!item.notificationId && (
                   <LinhaInfo
                     icone="notifications-outline"
