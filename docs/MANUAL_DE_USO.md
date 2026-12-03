@@ -216,14 +216,22 @@ da consulta mais próxima para a mais distante.
 
 1. Toque em **Agendar consulta**.
 2. Escolha o **Paciente** e o **Médico(a)** nas listas.
-3. Digite a **Data** no formato ano-mês-dia (por exemplo 2026-12-31).
-4. Digite a **Hora** no formato hora:minuto (por exemplo 14:30).
-5. Toque em **Salvar consulta**.
-6. Na primeira vez, o celular pergunta se o aplicativo pode enviar notificações: toque em
+3. Em **Dia**, toque no dia da consulta. Use as setas **‹** e **›** ao lado do nome do mês
+   para trocar de mês; dá para marcar até **1 ano** à frente. Arraste a faixa de dias para os
+   lados para ver o mês inteiro. Os dias com um **ponto** embaixo são os dias em que o médico atende, e
+   o aplicativo já começa no primeiro deles que tem horário livre.
+4. Em **Horário**, toque no horário. Aparecem os horários de atendimento do médico naquele dia,
+   de meia em meia hora. Horários **riscados e cinza** já estão ocupados ou já passaram. Se o
+   médico não atende no dia escolhido, aparecem os horários das 07:00 às 19:30, com um aviso.
+5. Em **Lembrete**, escolha quando quer ser avisado: **Sem lembrete**, **15 minutos antes**,
+   **1 hora antes** ou **1 dia antes**. Se a caixa estiver **cinza**, este aparelho não
+   consegue agendar lembretes, e o motivo aparece logo abaixo dela (veja a seção 7).
+6. Toque em **Salvar consulta** (o botão só fica ativo depois de escolher o horário).
+7. Na primeira vez, o celular pergunta se o aplicativo pode enviar notificações: toque em
    **Permitir** para receber o lembrete.
 
-**O que aparece:** a mensagem **Consulta agendada**, avisando que o lembrete foi programado
-para uma hora antes. Toque em **OK**. Se o celular tiver chip, o aplicativo pergunta se você
+**O que aparece:** a mensagem **Consulta agendada**, com dia, hora e médico, e quando o
+lembrete foi programado. Toque em **OK**. Se o celular tiver chip, o aplicativo pergunta se você
 quer **avisar o paciente por SMS**:
 
 - **Enviar SMS** abre o aplicativo de mensagens com o texto de confirmação já escrito; toque
@@ -234,18 +242,18 @@ quer **avisar o paciente por SMS**:
 
 | Mensagem | O que fazer |
 |---|---|
-| "Selecione médico e paciente e informe data (AAAA-MM-DD) e hora (HH:MM)." | Confira o formato: ano com 4 números, mês e dia com 2, separados por traço; hora e minuto com 2 números, separados por dois-pontos. |
-| "A data ou hora informada não é válida." | A data não existe (por exemplo 31 de fevereiro) ou a hora passa de 23:59. Corrija. |
-| "A consulta deve ser agendada para uma data e hora futuras." | Escolha uma data e hora que ainda não passaram. |
-| "Consulta salva sem lembrete" | A consulta foi guardada, mas o lembrete não. Normalmente é porque as notificações foram recusadas. Veja a seção 7. |
+| "Nenhum horário livre: escolha outro dia." | Todos os horários do médico nesse dia estão ocupados ou já passaram. Toque em outro dia. |
+| "... já tem consulta em ... às ..." | Outra pessoa marcou esse horário enquanto você agendava. Escolha outro horário. |
+| "A consulta foi salva, mas sem lembrete: ..." | A consulta foi guardada, mas o lembrete não. Normalmente é porque as notificações foram recusadas. Veja a seção 7. |
 
 ### 6.2 Remarcar uma consulta
 
 1. Toque em **Editar** na consulta.
-2. Mude paciente, médico, data ou hora.
+2. Mude paciente, médico, dia, horário ou lembrete.
 3. Toque em **Salvar consulta**.
 
-**O que aparece:** a mesma mensagem do agendamento. O lembrete antigo é trocado pelo novo.
+**O que aparece:** a mesma mensagem do agendamento. O lembrete antigo é trocado pelo novo (ou
+apagado, se você escolher **Sem lembrete**).
 
 ### 6.3 Cancelar uma consulta
 
@@ -262,9 +270,19 @@ possível cancelar", tente de novo em alguns segundos.
 
 ## 7. Lembretes de consulta
 
-**Como funcionam:** quando você agenda uma consulta, o celular programa um aviso para **uma
-hora antes**. Se faltar menos de uma hora, o aviso chega no horário da consulta. O aviso diz o
-nome do médico, a data e a hora.
+**Como funcionam:** ao agendar, você escolhe na caixa **Lembrete** se quer aviso e com quanta
+antecedência (15 minutos, 1 hora ou 1 dia antes). Se essa antecedência já tiver passado, o
+aviso chega no horário da consulta. O aviso diz o nome do médico, a data e a hora. Na lista de
+consultas, as que têm lembrete mostram um sininho.
+
+**Quando a caixa Lembrete fica cinza:** o aparelho não consegue agendar o aviso, e o motivo
+aparece embaixo dela:
+
+- "Lembretes só funcionam no app do celular, não no navegador." — use o celular.
+- "As notificações do app estão bloqueadas..." — ligue as notificações (veja abaixo) e abra o
+  agendamento de novo.
+- "Este aparelho não permite agendar lembretes (...)" — a versão do aplicativo instalada não
+  tem suporte a lembretes. A consulta é salva normalmente, só sem aviso.
 
 **Pontos importantes:**
 
@@ -281,8 +299,8 @@ nome do médico, a data e a hora.
 3. Procure **HealthPlanner** (ou **Expo Go**, durante os testes).
 4. Desative **Permitir notificações**.
 
-Para desligar o lembrete de **uma** consulta só, não há opção separada: o lembrete acompanha
-a consulta.
+Para desligar o lembrete de **uma** consulta só, toque em **Editar** nela, escolha **Sem
+lembrete** e toque em **Salvar consulta**.
 
 **Como ligar de novo:** repita os passos acima e ative **Permitir notificações**. Consultas
 agendadas enquanto as notificações estavam desligadas ficam sem lembrete; para criar o
@@ -340,7 +358,7 @@ na lista.
 
 1. No menu, toque em **Horários**.
 2. Escolha o **médico** e o **dia da semana**.
-3. Digite **Início** e **Fim** no formato hora:minuto (por exemplo 08:00 e 12:00).
+3. Escolha **Início** e **Fim** nas listas (de meia em meia hora, das 06:00 às 22:00).
 4. Toque em **Adicionar horário**.
 
 Para mudar um horário, toque em **Editar** nele, altere e toque em **Salvar alteração**. Para
@@ -350,7 +368,6 @@ apagar, toque em **Excluir** e confirme.
 
 | Mensagem | O que fazer |
 |---|---|
-| "Informe início e fim no formato HH:MM" | Use dois números para a hora e dois para os minutos, separados por dois-pontos. |
 | "O fim precisa ser depois do início." | Confira se não inverteu os horários. |
 | "Conflita com ..." | O médico já atende nesse dia em um horário que se sobrepõe. Ajuste o horário ou edite o que já existe. |
 

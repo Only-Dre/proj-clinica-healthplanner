@@ -28,9 +28,9 @@ deve ocorrer via HTTPS por lidar com dados sensíveis de pacientes) e integra:
   segundo plano (background), com uso de multithread para não travar a interface.
 - **Web Services de terceiros:** notificação push, gateway de SMS e provedor de mapas.
 
-**Situação atual:** o app usa dois servidores locais de desenvolvimento (um para login,
-médicos e pacientes; outro para consultas), ambos em **HTTP**. A API definitiva com HTTPS
-ainda não existe — o backend Spring da pasta `back/` é um protótipo e não está ligado ao app.
+**Situação atual:** o app usa o backend Spring Boot da pasta `back/` (porta 3002), que cobre
+login, médicos, pacientes, especialidades, horários e consultas, com banco H2 em arquivo. A
+comunicação ainda é **HTTP**; HTTPS fica para a publicação da API.
 Veja [Limitações conhecidas](#limitações-conhecidas).
 
 ## Funcionalidades
@@ -48,8 +48,7 @@ Ensino.
       distância em linha reta e tempo a pé*
 - [ ] Importação de sinais vitais de um periférico via Bluetooth antes da consulta
 - [x] Implementação das interfaces de listagem (leitura) para pacientes, médicos,
-      especialidades e horários, consumindo a API RESTful — *especialidades e horários vêm do
-      json-server (porta 3000)*
+      especialidades e horários, consumindo a API RESTful do backend Spring (`back/`)
 - [x] Operações de escrita (cadastro/edição/exclusão) para pacientes, médicos,
       especialidades e horários
 - [ ] Integração inicial com os endpoints de usuários e login, via HTTPS — *parcial: login
@@ -105,10 +104,10 @@ Ensino.
   `react-native-maps` (mapa da clínica)
 - `@react-native-async-storage/async-storage` (sessão salva no aparelho)
 - `@react-native-picker/picker` (seleção de especialidade, médico e paciente)
-- API mock em Node puro (`front/servidor/auth-api.js`) e `json-server` (`front/db_clinica.json`)
+- API: Spring Boot 4.1 / Java 25 (`back/`), com Spring Security + JWT (jjwt), Spring Data JPA e H2
+- Mocks antigos, fora de uso: Node puro (`front/servidor/auth-api.js`) e `json-server` (`front/db_clinica.json`)
 - ViaCEP (consulta de endereço por CEP)
 - `playwright-core` (teste end-to-end) e `node --test` (testes unitários das regras de agenda)
-- Backend protótipo: Spring Boot 4.1 / Java 25 (`back/`)
 
 ### Web Services de terceiros
 
@@ -146,8 +145,7 @@ Os nomes estão em [`front/.env.example`](front/.env.example). Para usar, copie 
 
 | Nome | Usada em | Obrigatória | Descrição |
 |---|---|---|---|
-| `EXPO_PUBLIC_API_URL` | `src/config/BaseURL.js` | No APK, sim. No Expo Go, não. | URL base da API de login/médicos/pacientes. Se vazia, usa o IP do Expo na porta 3001. |
-| `EXPO_PUBLIC_CONSULTAS_URL` | `src/services/consultas.js` | No APK, sim. No Expo Go, não. | URL base do serviço de consultas. Se vazia, usa o IP do Expo na porta 3000. |
+| `EXPO_PUBLIC_API_URL` | `src/config/BaseURL.js` | No APK, sim. No Expo Go, não. | URL base da API (todas as rotas). Se vazia, usa o IP do Expo na porta 3002. |
 | `EAS_PROJECT_ID` | `app.config.js` | Só para builds EAS | ID do projeto no EAS, gerado por `eas init`. |
 | `GOOGLE_MAPS_API_KEY` | `app.config.js` | Só no APK Android | Chave do Google Maps para o mapa da clínica. **Secreta:** cadastre no EAS, não no `.env.example`. No Expo Go não é necessária. |
 | `CHROME_PATH` | `e2e/smoke-web.js` | Não | Caminho do Chrome para o teste e2e (padrão: instalação do Chrome no Windows). |
@@ -170,48 +168,62 @@ A configuração do Expo fica em [`front/app.config.js`](front/app.config.js) (e
 
 ### Por que `localhost` não funciona no celular
 
-`localhost` (127.0.0.1) significa "esta própria máquina". Rodando no celular, `localhost:3001`
+`localhost` (127.0.0.1) significa "esta própria máquina". Rodando no celular, `localhost:3002`
 aponta para o **celular**, onde não há servidor nenhum — por isso o app precisa do **IP do
-computador na rede** (ex.: `192.168.0.10:3001`).
+computador na rede** (ex.: `192.168.0.10:3002`).
 
 O app descobre esse IP sozinho: o Expo informa o endereço do computador em
-`Constants.expoConfig.hostUri` (ex.: `192.168.0.10:8081`), e `src/config/BaseURL.js` e
-`src/services/consultas.js` trocam só a porta. Isso só funciona com o Expo rodando; no APK não
-existe `hostUri`, então é preciso definir `EXPO_PUBLIC_API_URL` e `EXPO_PUBLIC_CONSULTAS_URL`.
+`Constants.expoConfig.hostUri` (ex.: `192.168.0.10:8081`), e `src/config/BaseURL.js` troca só
+a porta. Isso só funciona com o Expo rodando; no APK não existe `hostUri`, então é preciso
+definir `EXPO_PUBLIC_API_URL`.
 
 No navegador e no emulador iOS, `localhost` funciona porque app e servidores estão na mesma
 máquina. No emulador Android, o computador é `10.0.2.2`.
 
-### Subindo a API mock (durante o desenvolvimento)
+### Subindo a API
 
-São **dois** servidores, cada um em um terminal, na pasta `front`:
-
-```bash
-# Login, médicos e pacientes — porta 3001
-node servidor/auth-api.js
-```
+Precisa do **JDK 25**. Em um terminal, na pasta `back`:
 
 ```bash
-# Consultas — porta 3000
-npm run mock-api
+./mvnw spring-boot:run      # Git Bash / Linux / macOS
+.\mvnw.cmd spring-boot:run  # PowerShell
 ```
+
+A API sobe em `http://0.0.0.0:3002`. Na primeira vez, cria o banco em `back/data/` e o
+preenche com os mesmos dados de exemplo dos mocks antigos. Para voltar aos dados iniciais,
+pare a API e apague a pasta `back/data/`.
+
+Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; erros
+voltam como `{ "erro": "mensagem" }`):
+
+| Rota | Métodos | Observação |
+|---|---|---|
+| `/login` | `POST` | `{ email, senha }` → `{ token, usuario: { id, nome, email, perfil } }`; token JWT válido por 1 h |
+| `/logout` | `POST` | Revoga o token enviado; sempre `204` |
+| `/perfil` | `GET` | Usuário do token |
+| `/medicos`, `/pacientes` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Exclusão recusada (`409`) se houver consulta de hoje em diante |
+| `/especialidades` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem alfabética; nome repetido → `409` |
+| `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409` |
+| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409` |
+
+Os mocks antigos continuam no repositório (`node servidor/auth-api.js` na porta 3001 e
+`npm run mock-api` na 3000), mas o app não os usa mais: ele fala só com a API Spring na 3002.
 
 ### Servidores e portas
 
 | Serviço | Comando (em `front/`) | Porta | Para quê |
 |---|---|---|---|
 | Expo / Metro | `npx expo start --go --lan` | 8081 | Entrega o código do app ao Expo Go e ao navegador |
-| API de login e cadastros | `node servidor/auth-api.js` | 3001 | `/login`, `/logout`, `/perfil`, `/medicos`, `/pacientes` (exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`) |
-| json-server | `npm run mock-api` | 3000 | `/consultas`, `/especialidades` e `/horarios`, gravados em `db_clinica.json` |
-| Backend Spring (opcional) | `./mvnw spring-boot:run` (em `back/`) | 8080 | Protótipo da API definitiva; o app ainda não o usa |
+| API (Spring Boot) | `./mvnw spring-boot:run` (em `back/`) | 3002 | Todas as rotas da tabela acima |
 
-Os servidores das portas 3000 e 3001 escutam em `0.0.0.0` para aceitar conexões do celular.
-No Windows, o firewall precisa permitir o Node.js nas portas 8081, 3000 e 3001; com a rede
-marcada como **Pública**, ele bloqueia por padrão.
+A API escuta em `0.0.0.0` para aceitar conexões do celular. No Windows, o firewall precisa
+permitir o Java na porta 3002 e o Node.js na 8081; com a rede marcada como **Pública**, ele
+bloqueia por padrão.
 
 ### Credenciais de teste
 
-Definidas em `front/servidor/auth-api.js` (somente para desenvolvimento):
+Criadas pela API no banco vazio (`back/.../config/DadosIniciais.java`, somente para
+desenvolvimento; a senha fica gravada com BCrypt):
 
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -222,7 +234,7 @@ Hoje os dois perfis veem as mesmas telas — ver [Limitações conhecidas](#limi
 
 ## Como executar
 
-Com os dois servidores da seção anterior no ar, abra um terceiro terminal em `front`:
+Com a API da seção anterior no ar, abra outro terminal em `front`:
 
 ```bash
 npx expo start --go --lan
@@ -249,13 +261,6 @@ Para descobrir o IP: `ipconfig` (Windows) ou `ip addr` (Linux/macOS).
 
 Para rodar no **navegador**: `npx expo start --web`.
 
-Backend Java (opcional, ainda não usado pelo app):
-
-```bash
-cd back
-./mvnw spring-boot:run
-```
-
 ## Estrutura de pastas
 
 ```
@@ -264,19 +269,23 @@ proj-clinica-healthplanner/
 ├── docs/
 │   ├── MANUAL_DE_USO.md         ← manual para o usuário final
 │   └── DECISOES_ARQUITETURAIS.md
-├── back/                        ← backend Spring Boot (protótipo, não integrado ao app)
+├── back/                        ← API Spring Boot (porta 3002, banco H2 em back/data/)
 │   └── src/main/java/br/com/healthplanner/back/
-│       ├── auth/                ← login com JWT: AuthController, AuthService, JwtUtil,
-│       │                          SecurityConfig e DTOs de login
-│       ├── controller/          ← DoctorController, PatientController
-│       └── dto/                 ← DoctorDTO, PatientDTO
+│       ├── auth/                ← login com JWT: AuthController (/login, /logout, /perfil),
+│       │                          AuthService, JwtUtil, JwtFilter, TokensRevogados,
+│       │                          SecurityConfig (rotas protegidas e CORS) e DTOs
+│       ├── controller/          ← Medico, Paciente, Especialidade, Horario e Consulta
+│       ├── model/               ← entidades JPA (mesmos campos que o app envia)
+│       ├── repository/          ← repositórios Spring Data
+│       ├── exception/           ← ErroHandler ({ "erro": ... }) e Validacao
+│       └── config/              ← DadosIniciais (dados de exemplo no banco vazio)
 └── front/                       ← app Expo
     ├── App.js                   ← navegação (stack): Login → Menu → telas
     ├── app.config.js            ← configuração do Expo (permissões, plugins, versionCode)
     ├── eas.json                 ← perfis de build (preview = APK, production = AAB)
     ├── .env.example             ← nomes das variáveis de ambiente
-    ├── db_clinica.json          ← dados do json-server (consultas, especialidades, horários)
-    ├── servidor/auth-api.js     ← API mock de login, médicos e pacientes (Node puro)
+    ├── db_clinica.json          ← dados do json-server antigo (não usado pelo app)
+    ├── servidor/auth-api.js     ← API mock antiga de login, médicos e pacientes (Node puro)
     ├── e2e/smoke-web.js         ← teste end-to-end no navegador
     ├── assets/                  ← ícones e imagens
     └── src/
@@ -302,8 +311,8 @@ As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `api.js` | Toda chamada à API da porta 3001: login, logout, CRUD de médicos e pacientes. Envia o token salvo, aplica timeout de 8 s, converte erros em mensagens em português e, em `401`, apaga o token e sinaliza sessão expirada (`sessaoExpirou`, `irParaLogin`). |
-| `consultas.js` | CRUD de consultas, especialidades e horários no json-server (porta 3000), com timeout de 8 s. |
+| `api.js` | Toda chamada à API da porta 3002: login, logout, CRUD de médicos e pacientes. Envia o token salvo, aplica timeout de 8 s, converte erros em mensagens em português e, em `401`, apaga o token e sinaliza sessão expirada (`sessaoExpirou`, `irParaLogin`). |
+| `consultas.js` | CRUD de consultas, especialidades e horários na mesma API, pelo `request` de `api.js` (token, timeout e 401). |
 | `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
 | `cep.js` | Consulta o ViaCEP (HTTPS) e devolve logradouro, cidade e UF. |
 | `localizacao.js` | Pede permissão de localização em primeiro plano e lê a posição atual. |
@@ -369,12 +378,12 @@ npm run test:unit
 | Comando | O que cobre |
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
-| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia) e montagem da agenda do médico (filtro, ordem e agrupamento por dia). |
-| `./mvnw test` | `contextLoads` (o contexto Spring sobe), `AuthControllerTest` (login válido e inválido) e `CrudControllerTest` (CRUD de médico e de paciente). |
+| `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem e agrupamento por dia) e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
+| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. **14 de 14.** |
 
 O e2e cria e apaga um médico de verdade na API mock. Capturas de tela das falhas ficam em
 `front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (com o Microsoft Edge
-via `CHROME_PATH`); `npm run test:unit`: **8 de 8**.
+via `CHROME_PATH`); `npm run test:unit`: **17 de 17**.
 
 **O que a suíte NÃO cobre:**
 
@@ -401,8 +410,7 @@ Passos (na pasta `front`, com uma conta Expo):
 ```bash
 npx eas-cli login
 npx eas-cli init          # gera o ID do projeto: guarde-o em EAS_PROJECT_ID
-npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value http://IP_DO_NOTEBOOK:3001 --visibility plaintext --environment preview
-npx eas-cli env:create --name EXPO_PUBLIC_CONSULTAS_URL --value http://IP_DO_NOTEBOOK:3000 --visibility plaintext --environment preview
+npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value http://IP_DO_NOTEBOOK:3002 --visibility plaintext --environment preview
 npx eas-cli build --profile preview --platform android
 ```
 
@@ -431,19 +439,19 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - A comunicação com a API **usa HTTP, sem criptografia**. O APK libera HTTP de propósito
   (`usesCleartextTraffic` em `app.config.js`) para alcançar os servidores de teste. Isso não
   é aceitável com dados reais de pacientes.
-- As senhas de teste ficam em texto puro em `servidor/auth-api.js`, e o token é guardado no
-  aparelho sem criptografia (AsyncStorage).
-- Médicos, pacientes e sessões ficam **só na memória** do `auth-api.js`: reiniciar o servidor
-  apaga cadastros novos e derruba todos os logins (o app mostra "Sessão expirada").
-- O token não tem prazo de validade: a sessão termina pelo botão **Sair** ou quando o
-  `auth-api.js` é reiniciado. Se o Sair for usado sem rede, o token é apagado do aparelho, mas
-  continua válido no servidor até ele reiniciar.
+- O token é guardado no aparelho sem criptografia (AsyncStorage). A chave que assina os
+  tokens (`jwt.secret`) está fixa em `application.properties`; em produção deve vir de uma
+  variável de ambiente.
+- O token vale 1 h. Depois disso o app volta ao login (não há renovação automática).
+- A lista de tokens encerrados pelo **Sair** fica na memória da API: se ela reiniciar, um token
+  encerrado volta a valer até completar 1 h. Se o Sair for usado sem rede, o token só deixa de
+  valer quando expirar.
 - A biometria apenas desbloqueia a sessão salva no aparelho; ela não autentica na API.
 
 **Funcionalidades**
 
 - Perfis `recepcao` e `medico` veem as mesmas telas; a única diferença é que o médico abre a
-  própria agenda direto. Não há controle de acesso.
+  própria agenda direto. A API exige login, mas não restringe rotas por perfil.
 - Não implementados: Bluetooth, push, sincronização em segundo plano e multithread.
 - O SMS não é automático: o app abre o app de mensagens e o usuário confirma o envio.
 - A agenda do médico liga o usuário ao cadastro de médico pelo e-mail; sem médico com o mesmo
@@ -454,16 +462,14 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
   reta e o tempo é estimado a pé.
 - A foto de médicos e pacientes fica só no aparelho (caminho local); a imagem não é enviada
   para a API, e em outro aparelho aparecem as iniciais do nome.
-- Consultas aceitam data e hora digitadas como texto (`AAAA-MM-DD` e `HH:MM`), sem calendário,
-  e não há verificação de conflito de horário.
-- O backend Spring (`back/`) não está ligado ao app e guarda tudo em memória. Ele já tem login
-  com JWT, mas a `SecurityConfig` libera todas as rotas (`anyRequest().permitAll()`), então o
-  token ainda não protege nada.
+- O dia da consulta é escolhido mês a mês, até 1 ano à frente (a API recusa datas além
+  disso), e o horário numa grade de 30 em 30 minutos. A API recusa duas consultas do mesmo médico (ou do mesmo paciente) na mesma data e hora,
+  mas não considera a duração da consulta.
 
 **Ambiente**
 
 - Celular e computador precisam estar na mesma rede, e o firewall precisa liberar as portas
-  8081, 3000 e 3001. Redes que isolam aparelhos (comum em Wi-Fi de escola) impedem o uso; o
+  8081 e 3002. Redes que isolam aparelhos (comum em Wi-Fi de escola) impedem o uso; o
   contorno é usar o celular como roteador.
 - No navegador não há lembretes, câmera, biometria nem SMS; o mapa é o do OpenStreetMap.
 - Os ícones `icon.png` e `adaptive-icon.png` não são quadrados (113×129) e aparecem distorcidos.

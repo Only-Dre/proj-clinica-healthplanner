@@ -90,3 +90,16 @@ sobreposição de tela, galeria, localização "sempre").
 **Decisão:** bloquear explicitamente em `app.config.js` tudo que não tem uso no código.
 **Consequência:** se um dia o app escolher foto da galeria ou usar localização em segundo
 plano, essas permissões precisam ser liberadas de novo, com justificativa no README.
+
+## DA-11 — App ligado ao backend Spring (substitui DA-04)
+
+**Contexto:** com dois mocks, cadastros sumiam ao reiniciar o `auth-api.js`, o token nunca
+expirava e consultas/especialidades/horários ficavam sem login.
+**Decisão:** o backend Spring (`back/`) passa a atender todas as rotas na porta 3002, com o
+mesmo contrato dos mocks (campos, `{ "erro": ... }`, perfis em minúsculo). Dados em H2 no
+arquivo `back/data/`, login com JWT de 1 h e logout que revoga o token. `consultas.js` usa o
+`request` de `api.js`, então todas as chamadas levam o token. As regras de horário e de
+conflito de consulta são conferidas também na API.
+**Consequência:** um processo a menos e dados que sobrevivem a reinícios. Exige JDK 25 na
+máquina. H2 serve para desenvolvimento; para publicar, trocar por um banco servidor
+(PostgreSQL/MySQL) mudando só `application.properties` e o driver no `pom.xml`.
