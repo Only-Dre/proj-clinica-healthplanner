@@ -86,7 +86,7 @@ Ensino.
 | Pacientes (listagem) | Lista, pesquisa por nome/CPF, editar e excluir | Cadastro/Edição de Paciente |
 | Cadastro/Edição de Paciente | Formulário com foto opcional pela câmera | Pacientes |
 | Consultas (listagem) | Consultas ordenadas por data, editar e cancelar | Cadastro/Edição de Consulta |
-| Cadastro/Edição de Consulta | Escolha de paciente e médico, data e hora; agenda o lembrete e oferece SMS de confirmação | Consultas |
+| Cadastro/Edição de Consulta | Escolha de paciente e médico, dia (até 1 ano à frente) e horário por toque; agenda o lembrete escolhido e oferece SMS de confirmação | Consultas |
 | Agenda do médico | Horários da semana e próximas consultas por dia; o perfil `medico` vê a própria agenda, a recepção escolhe o médico | — |
 | Especialidades | Lista, cadastro, renomear e excluir; o formulário de médico usa esta lista | — |
 | Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito | — |
@@ -128,7 +128,7 @@ Ensino.
   **ou** um emulador Android/iOS configurado
 - Git
 - Para o teste end-to-end: Google Chrome
-- Para o backend Java (opcional): JDK 25
+- Para a API (`back/`): JDK 25
 
 ## Instalação e configuração
 
@@ -189,9 +189,10 @@ Precisa do **JDK 25**. Em um terminal, na pasta `back`:
 .\mvnw.cmd spring-boot:run  # PowerShell
 ```
 
-A API sobe em `http://0.0.0.0:3002`. Na primeira vez, cria o banco em `back/data/` e o
-preenche com os mesmos dados de exemplo dos mocks antigos. Para voltar aos dados iniciais,
-pare a API e apague a pasta `back/data/`.
+A API sobe em `http://0.0.0.0:3002`. Na primeira vez, cria o banco na pasta `data/` de onde
+foi iniciada (`back/data/` pelo `mvnw`; `data/` na raiz do repositório quando iniciada pela
+IDE) e o preenche com os mesmos dados de exemplo dos mocks antigos. Para voltar aos dados
+iniciais, pare a API e apague essa pasta.
 
 Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; erros
 voltam como `{ "erro": "mensagem" }`):
@@ -293,15 +294,15 @@ proj-clinica-healthplanner/
         ├── components/          ← Botao, CampoTexto, CampoBusca, Avatar, LinhaInfo, Estados
         │                          (carregando/erro/vazio), Formulario (seção e rodapé),
         │                          FotoPerfil, MapaClinica (.web.js no navegador), BotaoMenu,
-        │                          MedicoForm, PacienteForm
+        │                          MedicoForm, PacienteForm, SeletorData e SeletorHora
         ├── config/              ← BaseURL.js (URL da API) e clinica.js (endereço e rota)
         ├── hooks/useStorage.js  ← leitura/gravação local (AsyncStorage / localStorage)
         ├── screens/             ← uma pasta por tela: Login, Menu, Medico, Paciente,
         │                          Consulta, Agenda, Especialidade, Horario, Localizacao,
         │                          Splash (não usada)
         ├── services/            ← acesso a dados e recursos nativos (tabela abaixo)
-        └── utils/               ← alerta.js (celular e navegador), agenda.js e horarios.js
-                                   (regras puras, com testes *.test.mjs)
+        └── utils/               ← alerta.js (celular e navegador), agenda.js, horarios.js e
+                                   datas.js (regras puras, com testes *.test.mjs)
 ```
 
 ## Camada de serviços
@@ -316,7 +317,7 @@ As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos
 | `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
 | `cep.js` | Consulta o ViaCEP (HTTPS) e devolve logradouro, cidade e UF. |
 | `localizacao.js` | Pede permissão de localização em primeiro plano e lê a posição atual. |
-| `notificacoes.js` | Cria o canal Android, pede permissão, agenda o lembrete 1 h antes da consulta (ou na hora, se faltar menos de 1 h) e cancela lembretes. Não funciona no navegador. |
+| `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. Não funciona no navegador. |
 
 Apoio fora de `services/`: `config/BaseURL.js` (URL da API), `hooks/useStorage.js`
 (armazenamento local com fallback em memória) e `utils/alerta.js` (`Alert` no celular,
@@ -326,8 +327,9 @@ Apoio fora de `services/`: `config/BaseURL.js` (URL da API), `hooks/useStorage.j
 
 Registradas em [docs/DECISOES_ARQUITETURAIS.md](docs/DECISOES_ARQUITETURAIS.md): Expo
 gerenciado no Expo Go, navegação em pilha com estado local, camada de serviços, dois servidores
-mock, sessão local com biometria, lembretes locais, alertas compatíveis com o navegador,
-`app.config.js` com variáveis de ambiente, HTTP liberado no APK e permissões mínimas.
+mock (substituídos pela API Spring na DA-11), sessão local com biometria, lembretes locais,
+alertas compatíveis com o navegador, `app.config.js` com variáveis de ambiente, HTTP liberado
+no APK e permissões mínimas.
 
 ## Permissões necessárias
 
@@ -361,7 +363,7 @@ localização "sempre".
 ## Testes
 
 ```bash
-# em front/ — com os três servidores no ar e o Expo rodando para web (npx expo start --web)
+# em front/ — com a API no ar e o Expo rodando para web (npx expo start --web)
 npm run test:e2e
 ```
 
@@ -381,9 +383,9 @@ npm run test:unit
 | `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem e agrupamento por dia) e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, horários ocupados e passados). |
 | `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. **14 de 14.** |
 
-O e2e cria e apaga um médico de verdade na API mock. Capturas de tela das falhas ficam em
-`front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (com o Microsoft Edge
-via `CHROME_PATH`); `npm run test:unit`: **17 de 17**.
+O e2e cria e apaga um médico de verdade na API. Capturas de tela das falhas ficam em
+`front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (Google Chrome, contra a
+API Spring); `npm run test:unit`: **17 de 17**.
 
 **O que a suíte NÃO cobre:**
 
@@ -463,8 +465,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - A foto de médicos e pacientes fica só no aparelho (caminho local); a imagem não é enviada
   para a API, e em outro aparelho aparecem as iniciais do nome.
 - O dia da consulta é escolhido mês a mês, até 1 ano à frente (a API recusa datas além
-  disso), e o horário numa grade de 30 em 30 minutos. A API recusa duas consultas do mesmo médico (ou do mesmo paciente) na mesma data e hora,
-  mas não considera a duração da consulta.
+  disso), e o horário numa grade de 30 em 30 minutos. A API recusa duas consultas do mesmo
+  médico (ou do mesmo paciente) na mesma data e hora, mas não considera a duração da consulta.
 
 **Ambiente**
 
