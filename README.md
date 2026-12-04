@@ -107,7 +107,8 @@ Ensino.
 - `react-native-safe-area-context` (área segura das barras do sistema)
 - `@expo/vector-icons` (ícones Ionicons), `expo-sms` (SMS pelo app de mensagens),
   `react-native-maps` (mapa da clínica)
-- `@react-native-async-storage/async-storage` (sessão salva no aparelho)
+- `expo-secure-store` (token de sessão no cofre do aparelho)
+- `@react-native-async-storage/async-storage` (dados do usuário logado, que não são segredo)
 - `@react-native-picker/picker` (seleção de especialidade, médico e paciente)
 - API: Spring Boot 4.1 / Java 25 (`back/`), com Spring Security + JWT (jjwt), Spring Data JPA e H2
 - Mocks antigos, fora de uso: Node puro (`front/servidor/auth-api.js`) e `json-server` (`front/db_clinica.json`)
@@ -329,6 +330,7 @@ As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos
 | Arquivo | Responsabilidade |
 |---|---|
 | `api.js` | Toda chamada à API da porta 3002: login, logout, CRUD de médicos e pacientes. Envia o token salvo, aplica timeout de 8 s, converte erros em mensagens em português e, em `401`, apaga o token e sinaliza sessão expirada (`sessaoExpirou`, `irParaLogin`). |
+| `cofre.js` | Guarda, lê e apaga o token de sessão no `expo-secure-store` (no navegador, `localStorage`). Usado por `api.js` e pelo login. |
 | `consultas.js` | CRUD de consultas, especialidades e horários na mesma API, pelo `request` de `api.js` (token, timeout e 401). |
 | `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
 | `cep.js` | Consulta o ViaCEP (HTTPS) e devolve logradouro, cidade e UF. |
@@ -458,7 +460,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - A comunicação com a API **usa HTTP, sem criptografia**. O APK libera HTTP de propósito
   (`usesCleartextTraffic` em `app.config.js`) para alcançar os servidores de teste. Isso não
   é aceitável com dados reais de pacientes.
-- O token é guardado no aparelho sem criptografia (AsyncStorage). A chave que assina os
+- No celular, o token fica no `expo-secure-store` (Keystore/Keychain, criptografado pelo
+  sistema). No navegador não há cofre: ele fica no `localStorage`. A chave que assina os
   tokens (`jwt.secret`) está fixa em `application.properties`; em produção deve vir de uma
   variável de ambiente.
 - O token vale 1 h. Depois disso o app volta ao login (não há renovação automática).

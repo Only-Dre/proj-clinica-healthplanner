@@ -43,8 +43,8 @@ consultas. O backend Spring (`back/`) evolui em paralelo, ainda sem ligação co
 **Contexto:** pedir senha toda vez é lento na recepção, mas a API não tem login biométrico.
 **Decisão:** o token do login fica salvo no aparelho; a biometria só libera o uso desse token
 salvo. Se o servidor recusar o token (401), o app apaga e volta ao login.
-**Consequência:** a biometria protege o acesso ao aparelho, não a conta. O token não é
-criptografado no aparelho (ver Limitações no README).
+**Consequência:** a biometria protege o acesso ao aparelho, não a conta. O token fica no
+`expo-secure-store` (ver `services/cofre.js`); só no navegador ele continua no `localStorage`.
 
 ## DA-06 — Lembretes como notificações locais
 
