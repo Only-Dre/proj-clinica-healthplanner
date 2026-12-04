@@ -3,6 +3,8 @@
 Registro curto das decisões que moldam o projeto: o contexto, o que escolhemos e o que isso
 custa. Quando uma decisão mudar, acrescente uma nova entrada em vez de apagar a antiga.
 
+> A partir da DA-14, cada decisão fica em um arquivo próprio em [`decisoes/`](decisoes/README.md).
+
 ---
 
 ## DA-01 — Expo gerenciado, rodando no Expo Go
