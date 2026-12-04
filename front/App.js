@@ -21,6 +21,7 @@ import PedirConsultaScreen from './src/screens/Pedido/PedirConsultaScreen';
 import PedidosScreen from './src/screens/Pedido/PedidosScreen';
 import RemarcacoesScreen from './src/screens/Remarcacao/RemarcacoesScreen';
 import RemarcarConsultaScreen from './src/screens/Remarcacao/RemarcarConsultaScreen';
+import SmsEnviadosScreen from './src/screens/Sms/SmsEnviadosScreen';
 import { cores } from './src/theme';
 
 const Stack = createStackNavigator();
@@ -67,6 +68,7 @@ function App() {
           <Stack.Screen name="Remarcacoes" component={RemarcacoesScreen} options={{ title: 'Remarcar consultas' }} />
           <Stack.Screen name="RemarcarConsulta" component={RemarcarConsultaScreen} options={{ title: 'Novo horário' }} />
           <Stack.Screen name="PedirConsulta" component={PedirConsultaScreen} options={{ title: 'Pedir consulta' }} />
+          <Stack.Screen name="SmsEnviados" component={SmsEnviadosScreen} options={{ title: 'SMS enviados' }} />
           <Stack.Screen name="Pedidos" component={PedidosScreen} options={{ title: 'Pedidos de consulta' }} />
         </Stack.Navigator>
       </NavigationContainer>

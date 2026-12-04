@@ -42,6 +42,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/login", "/logout", "/error").permitAll()
+                // Gateway de SMS simulado: enviar e ver a caixa de saída é da recepção
+                .requestMatchers("/sms", "/sms/**").hasRole("RECEPCAO")
                 // Leitura: qualquer perfil logado; os controllers filtram o que médico e paciente veem
                 .requestMatchers(HttpMethod.GET, "/**").authenticated()
                 // O médico define o preço da própria consulta (o controller confere se é ele)

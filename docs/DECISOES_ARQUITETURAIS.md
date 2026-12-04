@@ -3,6 +3,8 @@
 Registro curto das decisões que moldam o projeto: o contexto, o que escolhemos e o que isso
 custa. Quando uma decisão mudar, acrescente uma nova entrada em vez de apagar a antiga.
 
+> A partir da DA-14, cada decisão fica em um arquivo próprio em [`decisoes/`](decisoes/README.md).
+
 ---
 
 ## DA-01 — Expo gerenciado, rodando no Expo Go
@@ -43,8 +45,8 @@ consultas. O backend Spring (`back/`) evolui em paralelo, ainda sem ligação co
 **Contexto:** pedir senha toda vez é lento na recepção, mas a API não tem login biométrico.
 **Decisão:** o token do login fica salvo no aparelho; a biometria só libera o uso desse token
 salvo. Se o servidor recusar o token (401), o app apaga e volta ao login.
-**Consequência:** a biometria protege o acesso ao aparelho, não a conta. O token não é
-criptografado no aparelho (ver Limitações no README).
+**Consequência:** a biometria protege o acesso ao aparelho, não a conta. O token fica no
+`expo-secure-store` (ver `services/cofre.js`); só no navegador ele continua no `localStorage`.
 
 ## DA-06 — Lembretes como notificações locais
 
