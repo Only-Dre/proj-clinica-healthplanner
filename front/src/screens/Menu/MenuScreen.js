@@ -36,6 +36,7 @@ const MENU = {
     { icone: 'today-outline', titulo: 'Agenda do médico', descricao: 'Próximas consultas por dia', tela: 'AgendaMedico' },
     { icone: 'ribbon-outline', titulo: 'Especialidades', descricao: 'Áreas de atendimento', tela: 'Especialidades' },
     { icone: 'time-outline', titulo: 'Horários', descricao: 'Agenda semanal dos médicos', tela: 'Horarios' },
+    { icone: 'chatbubbles-outline', titulo: 'SMS enviados', descricao: 'Gateway de SMS (simulado)', tela: 'SmsEnviados' },
     LOCALIZACAO,
   ],
   medico: [

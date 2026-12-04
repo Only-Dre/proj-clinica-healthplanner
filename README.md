@@ -61,8 +61,8 @@ Ensino.
 - [ ] Sincronização da agenda em segundo plano (tarefa/serviço background)
 - [x] Mapa exibindo a localização da clínica dentro do aplicativo — *Google Maps no celular,
       OpenStreetMap no navegador*
-- [x] Confirmação/cancelamento de consulta enviado por SMS — *abre o app de mensagens do
-      aparelho com o texto pronto; não há gateway de SMS*
+- [x] Confirmação/cancelamento de consulta enviado por SMS — *por dois caminhos: pelo
+      servidor (gateway de SMS **simulado**, `POST /sms`) ou pelo app de mensagens do aparelho*
 - [x] Funcionalidade de agendamento de consultas (paciente) — *feito pela recepção; o paciente
       acompanha as próprias consultas e o histórico em **Minhas consultas***
 - [x] Funcionalidade de listagem das consultas agendadas
@@ -95,6 +95,7 @@ Ensino.
 | Valor da consulta | O médico define o preço da própria consulta | — |
 | Especialidades | Lista, cadastro, renomear e excluir; o formulário de médico usa esta lista | — |
 | Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito. O médico ("Meus horários") vê e altera só os dele; depois de cada mudança, o app avisa as consultas que precisam ser remarcadas | Remarcar consultas |
+| SMS enviados | Caixa de saída do gateway de SMS simulado (só a recepção) | — |
 | Localização | Mapa da clínica, botão de rota no app de mapas, distância em linha reta e tempo a pé | — |
 | Splash | Tela de abertura com o logo. Existe em `src/screens/Splash`, mas **não está registrada** na navegação: o app abre direto no Login | — |
 
@@ -122,7 +123,7 @@ Ensino.
 | ViaCEP | ✅ Integrado (HTTPS) | Preencher endereço do médico pelo CEP |
 | Notificação push (Expo Push / FCM / APNs) | ❌ Pendente (estado "push indisponível" mostrado no formulário de consulta) | Lembretes enviados pelo servidor |
 | SMS pelo app de mensagens do aparelho (`expo-sms`) | ✅ Integrado | Confirmação/cancelamento de consulta; o usuário toca em enviar |
-| Gateway de SMS (envio automático pelo servidor) | ❌ Pendente | Confirmação/cancelamento sem ação do usuário |
+| Gateway de SMS (envio pelo servidor, `POST /sms`) | 🟡 Simulado | Confirmação/cancelamento sem o usuário tocar em enviar. A mensagem fica na caixa de saída da API e não chega a um celular; trocar por um gateway real muda só o `SmsController` |
 | Provedor de mapas (Google Maps / Apple Maps) | ✅ Integrado | Mapa da clínica no celular; no APK Android exige `GOOGLE_MAPS_API_KEY` |
 | OpenStreetMap | ✅ Integrado | Mapa da clínica na versão web |
 
@@ -217,6 +218,7 @@ os outros casos recebem `403`:
 | `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409`. Recepção ou o próprio médico. Toda mudança marca `precisaRemarcar` nas consultas futuras do médico que ficaram fora do atendimento |
 | `/medicos/{id}/horarios-ocupados?data=` | `GET` | Só as horas ocupadas do médico no dia (sem dados de pacientes), para o pedido do paciente |
 | `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409`. `GET ?pacienteId=` filtra o histórico de um paciente. `DELETE` cancela (status `cancelada`) e mantém no histórico; a consulta guarda o valor do médico ao ser marcada. `PUT /{id}/remarcar` `{ data, hora }`: o médico remarca uma consulta com `precisaRemarcar`, para dentro do próprio atendimento |
+| `/sms` | `GET`, `POST` | Gateway de SMS **simulado**, só a recepção. `POST { telefone, mensagem }` → `202` com status `enviado (simulado)`; `GET` lista a caixa de saída (em memória). Com `SMS_GATEWAY_DISPONIVEL=false` responde `503`, para simular o gateway fora do ar |
 | `/pedidos` | `GET`, `POST`, `DELETE /{id}`, `POST /{id}/aceitar`, `POST /{id}/recusar` | Paciente pede (dia e horário dentro do atendimento e livres) ou desiste enquanto pendente; recepção aceita (cria a consulta) ou recusa com `{ motivoRecusa }` |
 
 Os mocks antigos continuam no repositório (`node servidor/auth-api.js` na porta 3001 e
@@ -290,7 +292,8 @@ proj-clinica-healthplanner/
 │       ├── auth/                ← login com JWT: AuthController (/login, /logout, /perfil),
 │       │                          AuthService, JwtUtil, JwtFilter, TokensRevogados,
 │       │                          SecurityConfig (rotas protegidas e CORS) e DTOs
-│       ├── controller/          ← Medico, Paciente, Especialidade, Horario e Consulta
+│       ├── controller/          ← Medico, Paciente, Especialidade, Horario, Consulta, Pedido
+│       │                          e Sms (gateway de SMS simulado)
 │       ├── model/               ← entidades JPA (mesmos campos que o app envia)
 │       ├── repository/          ← repositórios Spring Data
 │       ├── exception/           ← ErroHandler ({ "erro": ... }) e Validacao
@@ -333,7 +336,7 @@ services devolvem o resultado (inclusive "permissão negada") e a tela decide a 
 | `api.js` | Toda chamada à API da porta 3002: login, logout, CRUD de médicos e pacientes. Envia o token salvo, aplica timeout de 8 s, converte erros em mensagens em português e, em `401`, apaga o token e sinaliza sessão expirada (`sessaoExpirou`, `irParaLogin`). |
 | `cofre.js` | Guarda, lê e apaga o token de sessão no `expo-secure-store` (no navegador, `localStorage`). Usado por `api.js` e pelo login. |
 | `consultas.js` | CRUD de consultas, especialidades e horários na mesma API, pelo `request` de `api.js` (token, timeout e 401). |
-| `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
+| `sms.js` | Pergunta se quer avisar o paciente e oferece os dois caminhos: **pelo servidor** (gateway simulado, `POST /sms`) ou pelo **app de mensagens** do aparelho (quando existe). Se o gateway falhar, oferece o app de mensagens. Também lista a caixa de saída (`GET /sms`). |
 | `httpExterno.js` | Único cliente para serviços de terceiros: exige HTTPS, nunca envia o token da clínica, timeout de 8 s e mensagens em português (DA-14). |
 | `cep.js` | Consulta o ViaCEP pelo `httpExterno.js` e devolve logradouro, cidade e UF. |
 | `camera.js` | Pede a permissão e abre a câmera para a foto de perfil. Devolve `ok`, `cancelada`, `negada` ou `erro`; a tela escolhe a mensagem. |
@@ -364,7 +367,7 @@ Declaradas em `front/app.config.js`. Cada uma tem uso real no código:
 | Câmera | Ao tocar em adicionar/alterar foto no formulário de médico ou de paciente | Explica a recusa e, se bloqueada, oferece abrir os ajustes; a foto é opcional e o cadastro continua |
 | Biometria | Ao tocar em "Entrar com biometria"; o botão só aparece se houver sessão salva e o aparelho tiver biometria cadastrada | Login por e-mail e senha continua disponível |
 | Localização (GPS) | Ao abrir a tela Localização; somente em primeiro plano | Mantém o endereço da clínica na tela; se não puder perguntar de novo, oferece abrir os ajustes |
-| SMS | Não pede permissão: o app só abre o app de mensagens, e quem envia é o usuário | — |
+| SMS | Não pede permissão: pelo servidor quem envia é a API; pelo app de mensagens, o usuário | Se o gateway falhar, o app oferece o app de mensagens |
 | Mapa | Não pede permissão própria; mostra a posição do usuário só se a localização já foi liberada | O mapa continua mostrando a clínica |
 | Bluetooth | Não implementado | Não é solicitado |
 | Notificações | Ao agendar ou editar uma consulta | A consulta é salva sem lembrete, com aviso na tela |
@@ -405,7 +408,7 @@ npm run test:unit
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
 | `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta (inclusive "A remarcar") e separação próximas/histórico, situação do pedido, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, só atendimento, horários ocupados com e sem id, cancelados e passados). |
-| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. `RemarcacaoPedidosTest`: médico só altera os próprios horários, consulta fora do novo horário fica a remarcar, remarcação só dentro do atendimento e só quando pendente; pedido do paciente dentro do atendimento, sem repetir horário, aceito pela recepção (vira consulta) ou recusado com motivo, desistência. **23 de 23.** |
+| `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. `RemarcacaoPedidosTest`: médico só altera os próprios horários, consulta fora do novo horário fica a remarcar, remarcação só dentro do atendimento e só quando pendente; pedido do paciente dentro do atendimento, sem repetir horário, aceito pela recepção (vira consulta) ou recusado com motivo, desistência. `SmsGatewayTest` e `SmsGatewayForaDoArTest`: envio pela recepção aparece na caixa de saída, telefone e mensagem inválidos, só a recepção usa o gateway, gateway fora do ar responde `503` com mensagem. **27 de 27.** |
 
 O e2e cria e apaga um médico de verdade na API. Capturas de tela das falhas ficam em
 `front/e2e/resultados/`. Última execução: **5 de 5 passos passaram** (Google Chrome, contra a
@@ -488,7 +491,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar
   novos logins de médico ou paciente.
 - Não implementados: Bluetooth, push, sincronização em segundo plano e multithread.
-- O SMS não é automático: o app abre o app de mensagens e o usuário confirma o envio.
+- O gateway de SMS é **simulado**: a mensagem enviada pelo servidor fica só na caixa de saída da
+  API (some ao reiniciar) e não chega ao celular do paciente. O envio real é pelo app de mensagens.
 - A agenda do médico liga o usuário ao cadastro de médico pelo e-mail; sem médico com o mesmo
   e-mail, ela mostra o seletor de médico como para a recepção.
 - Os horários de atendimento não bloqueiam o agendamento feito pela recepção: ela ainda pode
@@ -507,7 +511,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - Celular e computador precisam estar na mesma rede, e o firewall precisa liberar as portas
   8081 e 3002. Redes que isolam aparelhos (comum em Wi-Fi de escola) impedem o uso; o
   contorno é usar o celular como roteador.
-- No navegador não há lembretes, câmera, biometria nem SMS; o mapa é o do OpenStreetMap.
+- No navegador não há lembretes, câmera, biometria nem app de mensagens (o SMS só sai pelo
+  gateway simulado); o mapa é o do OpenStreetMap.
 - Os ícones `icon.png` e `adaptive-icon.png` não são quadrados (113×129) e aparecem distorcidos.
 
 **APK × Expo Go**
