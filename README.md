@@ -324,8 +324,9 @@ proj-clinica-healthplanner/
 
 ## Camada de serviços
 
-As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos de
-`front/src/services/`.
+As telas e componentes não chamam `fetch` nem APIs nativas (câmera, biometria, GPS,
+notificações, SMS, cofre) diretamente: passam pelos arquivos de `front/src/services/`. Os
+services devolvem o resultado (inclusive "permissão negada") e a tela decide a mensagem.
 
 | Arquivo | Responsabilidade |
 |---|---|
@@ -335,6 +336,8 @@ As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos
 | `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
 | `httpExterno.js` | Único cliente para serviços de terceiros: exige HTTPS, nunca envia o token da clínica, timeout de 8 s e mensagens em português (DA-14). |
 | `cep.js` | Consulta o ViaCEP pelo `httpExterno.js` e devolve logradouro, cidade e UF. |
+| `camera.js` | Pede a permissão e abre a câmera para a foto de perfil. Devolve `ok`, `cancelada`, `negada` ou `erro`; a tela escolhe a mensagem. |
+| `biometria.js` | Confere se o aparelho tem sensor e digital cadastrada e pede a biometria. Cancelar devolve `cancelado` (saída por senha). |
 | `localizacao.js` | Pede permissão de localização em primeiro plano e lê a posição atual. |
 | `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. Não funciona no navegador. |
 
@@ -370,8 +373,8 @@ Justificativa técnica de cada permissão declarada:
 
 | Permissão | Plataforma | Justificativa |
 |---|---|---|
-| `CAMERA` / `NSCameraUsageDescription` | Android/iOS | Foto de perfil do médico e do paciente (`FotoPerfil.js`) |
-| `USE_BIOMETRIC`, `USE_FINGERPRINT` / `NSFaceIDUsageDescription` | Android/iOS | Desbloquear a sessão salva (`LoginScreen.js`); `USE_FINGERPRINT` atende Android 8 e anteriores |
+| `CAMERA` / `NSCameraUsageDescription` | Android/iOS | Foto de perfil do médico e do paciente (`services/camera.js`, usado por `FotoPerfil.js`) |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` / `NSFaceIDUsageDescription` | Android/iOS | Desbloquear a sessão salva (`services/biometria.js`, usado por `LoginScreen.js`); `USE_FINGERPRINT` atende Android 8 e anteriores |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` / `NSLocationWhenInUseUsageDescription` | Android/iOS | Distância até a clínica, só com o app aberto (`services/localizacao.js`) |
 | `POST_NOTIFICATIONS` | Android 13+ | Lembrete de consulta (`services/notificacoes.js`) |
 | `RECEIVE_BOOT_COMPLETED`, `VIBRATE` | Android | Adicionadas por `expo-notifications`: reagendar lembretes após reiniciar o aparelho e vibrar ao notificar |
