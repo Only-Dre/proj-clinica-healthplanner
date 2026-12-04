@@ -9,6 +9,8 @@
 Documentos complementares:
 
 - [Manual de uso](docs/MANUAL_DE_USO.md) — para quem usa o app na clínica, sem termos técnicos.
+- [Matriz de consolidação](docs/MATRIZ_DE_CONSOLIDACAO.md) — cada recurso, como falha, como é testado e quem responde por ele.
+- [Relatório de bugs](docs/RELATORIO_DE_BUGS.md) — bugs corrigidos e abertos, com passos de reprodução.
 - [Decisões arquiteturais](docs/DECISOES_ARQUITETURAIS.md) e [registros de decisão](docs/decisoes/README.md) — por que o projeto é como é.
 
 ---
@@ -286,6 +288,9 @@ proj-clinica-healthplanner/
 ├── README.md                    ← este arquivo
 ├── docs/
 │   ├── MANUAL_DE_USO.md         ← manual para o usuário final
+│   ├── MATRIZ_DE_CONSOLIDACAO.md ← recurso × service × falha × teste × responsável
+│   ├── RELATORIO_DE_BUGS.md     ← bugs com passos de reprodução
+│   ├── decisoes/                ← um registro de decisão por arquivo (DA-14 em diante)
 │   └── DECISOES_ARQUITETURAIS.md
 ├── back/                        ← API Spring Boot (porta 3002, banco H2 em back/data/)
 │   └── src/main/java/br/com/healthplanner/back/
