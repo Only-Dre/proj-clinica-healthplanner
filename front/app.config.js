@@ -48,6 +48,8 @@ module.exports = {
     },
     plugins: [
       'expo-status-bar',
+      // Cofre do token de sessão (Keystore/Keychain), ver src/services/cofre.js.
+      'expo-secure-store',
       [
         'expo-image-picker',
         {

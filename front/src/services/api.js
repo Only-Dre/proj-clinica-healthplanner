@@ -1,6 +1,8 @@
 import BASE_URL from '../config/BaseURL';
 import { useStorage } from '../hooks/useStorage';
+import { apagarToken, lerToken } from './cofre';
 
+// O token fica no cofre (cofre.js); aqui só o usuário logado, que não é segredo.
 const { getItem, removeItem } = useStorage();
 
 const criarErro = (status, mensagem) => {
@@ -10,7 +12,7 @@ const criarErro = (status, mensagem) => {
 };
 
 export const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } = {}) => {
-  const token = await getItem('token');
+  const token = await lerToken();
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -35,7 +37,7 @@ export const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } =
 
     if (!resposta.ok) {
       if (resposta.status === 401 && rota !== '/login') {
-        await removeItem('token');
+        await apagarToken();
         throw criarErro(401, 'Sessão expirada. Faça login novamente.');
       }
       throw criarErro(
@@ -69,6 +71,8 @@ export const logout = async () => {
   } catch {
     // Sem rede o token continua válido no servidor até ele reiniciar.
   }
+  await apagarToken();
+  // Versões antigas guardavam o token no AsyncStorage: apaga se ainda existir.
   await removeItem('token');
   await removeItem('usuario');
 };
