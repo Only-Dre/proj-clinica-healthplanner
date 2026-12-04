@@ -15,6 +15,7 @@ import CampoTexto from '../../components/CampoTexto';
 import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
+import { lerToken, salvarToken } from '../../services/cofre';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
 const Logo = require('../../../assets/logo.png');
@@ -31,12 +32,12 @@ const LoginScreen = ({ navigation }) => {
   const [senha, setSenha] = useState('clinica123');
   const [carregando, setCarregando] = useState(false);
   const [estadoBiometria, setEstadoBiometria] = useState(null);
-  const { getItem, setItem } = useStorage();
+  const { setItem } = useStorage();
 
   useEffect(() => {
     let ativo = true;
     const verificarBiometria = async () => {
-      const token = await getItem('token');
+      const token = await lerToken();
       if (!ativo || !token) return;
 
       try {
@@ -77,7 +78,7 @@ const LoginScreen = ({ navigation }) => {
       // 401 -> "E-mail ou senha inválidos."
       // sem rede -> "Não foi possível conectar ao servidor."
       const dados = await login(emailLogin, senhaLogin);
-      await setItem('token', dados.token);
+      await salvarToken(dados.token);
       // { id, nome, email, perfil, medicoId, pacienteId }
       await setItem('usuario', JSON.stringify(dados.usuario));
       navigation.replace('Menu');
@@ -108,7 +109,7 @@ const LoginScreen = ({ navigation }) => {
         return;
       }
 
-      const token = await getItem('token');
+      const token = await lerToken();
       if (!token) {
         setEstadoBiometria(null);
         alerta('Sessão indisponível', 'Entre com e-mail e senha para iniciar uma nova sessão.');
