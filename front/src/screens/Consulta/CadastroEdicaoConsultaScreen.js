@@ -23,6 +23,7 @@ import {
   agendarLembreteConsulta,
   cancelarLembreteConsulta,
   OPCOES_LEMBRETE,
+  situacaoPush,
   verificarLembretes,
 } from '../../services/notificacoes';
 import { mensagemAgendamento, oferecerSms } from '../../services/sms';
@@ -290,6 +291,7 @@ const CadastroEdicaoConsultaScreen = ({ route, navigation }) => {
             ? 'Notificação neste aparelho antes da consulta.'
             : lembretes.motivo}
         </Text>
+        <Text style={styles.ajuda}>{situacaoPush().motivo}</Text>
       </ScrollView>
 
       <RodapeFormulario
