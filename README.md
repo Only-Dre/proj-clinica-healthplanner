@@ -120,7 +120,7 @@ Ensino.
 | Serviço | Situação | Uso |
 |---|---|---|
 | ViaCEP | ✅ Integrado (HTTPS) | Preencher endereço do médico pelo CEP |
-| Notificação push (Expo Push / FCM / APNs) | ❌ Pendente | Lembretes enviados pelo servidor |
+| Notificação push (Expo Push / FCM / APNs) | ❌ Pendente (estado "push indisponível" mostrado no formulário de consulta) | Lembretes enviados pelo servidor |
 | SMS pelo app de mensagens do aparelho (`expo-sms`) | ✅ Integrado | Confirmação/cancelamento de consulta; o usuário toca em enviar |
 | Gateway de SMS (envio automático pelo servidor) | ❌ Pendente | Confirmação/cancelamento sem ação do usuário |
 | Provedor de mapas (Google Maps / Apple Maps) | ✅ Integrado | Mapa da clínica no celular; no APK Android exige `GOOGLE_MAPS_API_KEY` |
@@ -339,7 +339,7 @@ services devolvem o resultado (inclusive "permissão negada") e a tela decide a 
 | `camera.js` | Pede a permissão e abre a câmera para a foto de perfil. Devolve `ok`, `cancelada`, `negada` ou `erro`; a tela escolhe a mensagem. |
 | `biometria.js` | Confere se o aparelho tem sensor e digital cadastrada e pede a biometria. Cancelar devolve `cancelado` (saída por senha). |
 | `localizacao.js` | Pede permissão de localização em primeiro plano e lê a posição atual. |
-| `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. Não funciona no navegador. |
+| `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. `sincronizarLembretes` reagenda (mesmo ID) ou apaga os lembretes deste aparelho quando a consulta foi remarcada ou cancelada em outro aparelho; roda ao abrir Consultas. `situacaoPush` diz por que o push está indisponível, e o formulário mostra o motivo. Não funciona no navegador. |
 
 Apoio fora de `services/`: `config/BaseURL.js` (URL da API), `hooks/useStorage.js`
 (armazenamento local com fallback em memória) e `utils/alerta.js` (`Alert` no celular,
@@ -481,8 +481,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
   cancela. O médico decide os próprios horários e remarca as consultas que ficaram fora deles;
   outras mudanças de consulta são da recepção.
 - O paciente não é avisado fora do app quando o pedido é respondido ou a consulta é remarcada:
-  ele vê em Minhas consultas. O lembrete local agendado no aparelho da recepção não acompanha a
-  remarcação feita pelo médico.
+  ele vê em Minhas consultas. O lembrete local da recepção acompanha a remarcação feita pelo
+  médico, mas só quando a lista de Consultas é aberta nesse aparelho (não há tarefa periódica).
 - Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
   testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
 - O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar
