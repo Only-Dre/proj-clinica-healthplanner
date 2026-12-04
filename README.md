@@ -9,7 +9,7 @@
 Documentos complementares:
 
 - [Manual de uso](docs/MANUAL_DE_USO.md) — para quem usa o app na clínica, sem termos técnicos.
-- [Decisões arquiteturais](docs/DECISOES_ARQUITETURAIS.md) — por que o projeto é como é.
+- [Decisões arquiteturais](docs/DECISOES_ARQUITETURAIS.md) e [registros de decisão](docs/decisoes/README.md) — por que o projeto é como é.
 
 ---
 
@@ -107,7 +107,8 @@ Ensino.
 - `react-native-safe-area-context` (área segura das barras do sistema)
 - `@expo/vector-icons` (ícones Ionicons), `expo-sms` (SMS pelo app de mensagens),
   `react-native-maps` (mapa da clínica)
-- `@react-native-async-storage/async-storage` (sessão salva no aparelho)
+- `expo-secure-store` (token de sessão no cofre do aparelho)
+- `@react-native-async-storage/async-storage` (dados do usuário logado, que não são segredo)
 - `@react-native-picker/picker` (seleção de especialidade, médico e paciente)
 - API: Spring Boot 4.1 / Java 25 (`back/`), com Spring Security + JWT (jjwt), Spring Data JPA e H2
 - Mocks antigos, fora de uso: Node puro (`front/servidor/auth-api.js`) e `json-server` (`front/db_clinica.json`)
@@ -119,7 +120,7 @@ Ensino.
 | Serviço | Situação | Uso |
 |---|---|---|
 | ViaCEP | ✅ Integrado (HTTPS) | Preencher endereço do médico pelo CEP |
-| Notificação push (Expo Push / FCM / APNs) | ❌ Pendente | Lembretes enviados pelo servidor |
+| Notificação push (Expo Push / FCM / APNs) | ❌ Pendente (estado "push indisponível" mostrado no formulário de consulta) | Lembretes enviados pelo servidor |
 | SMS pelo app de mensagens do aparelho (`expo-sms`) | ✅ Integrado | Confirmação/cancelamento de consulta; o usuário toca em enviar |
 | Gateway de SMS (envio automático pelo servidor) | ❌ Pendente | Confirmação/cancelamento sem ação do usuário |
 | Provedor de mapas (Google Maps / Apple Maps) | ✅ Integrado | Mapa da clínica no celular; no APK Android exige `GOOGLE_MAPS_API_KEY` |
@@ -323,17 +324,22 @@ proj-clinica-healthplanner/
 
 ## Camada de serviços
 
-As telas não chamam `fetch` nem APIs nativas diretamente: passam pelos arquivos de
-`front/src/services/`.
+As telas e componentes não chamam `fetch` nem APIs nativas (câmera, biometria, GPS,
+notificações, SMS, cofre) diretamente: passam pelos arquivos de `front/src/services/`. Os
+services devolvem o resultado (inclusive "permissão negada") e a tela decide a mensagem.
 
 | Arquivo | Responsabilidade |
 |---|---|
 | `api.js` | Toda chamada à API da porta 3002: login, logout, CRUD de médicos e pacientes. Envia o token salvo, aplica timeout de 8 s, converte erros em mensagens em português e, em `401`, apaga o token e sinaliza sessão expirada (`sessaoExpirou`, `irParaLogin`). |
+| `cofre.js` | Guarda, lê e apaga o token de sessão no `expo-secure-store` (no navegador, `localStorage`). Usado por `api.js` e pelo login. |
 | `consultas.js` | CRUD de consultas, especialidades e horários na mesma API, pelo `request` de `api.js` (token, timeout e 401). |
 | `sms.js` | Se o aparelho tem SMS, pergunta se quer avisar o paciente e abre o app de mensagens com o texto de confirmação ou cancelamento. No navegador não faz nada. |
-| `cep.js` | Consulta o ViaCEP (HTTPS) e devolve logradouro, cidade e UF. |
+| `httpExterno.js` | Único cliente para serviços de terceiros: exige HTTPS, nunca envia o token da clínica, timeout de 8 s e mensagens em português (DA-14). |
+| `cep.js` | Consulta o ViaCEP pelo `httpExterno.js` e devolve logradouro, cidade e UF. |
+| `camera.js` | Pede a permissão e abre a câmera para a foto de perfil. Devolve `ok`, `cancelada`, `negada` ou `erro`; a tela escolhe a mensagem. |
+| `biometria.js` | Confere se o aparelho tem sensor e digital cadastrada e pede a biometria. Cancelar devolve `cancelado` (saída por senha). |
 | `localizacao.js` | Pede permissão de localização em primeiro plano e lê a posição atual. |
-| `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. Não funciona no navegador. |
+| `notificacoes.js` | Verifica se o aparelho consegue agendar lembretes, cria o canal Android, pede permissão, agenda o lembrete com a antecedência escolhida (ou na hora da consulta, se ela já tiver passado) e cancela lembretes. `sincronizarLembretes` reagenda (mesmo ID) ou apaga os lembretes deste aparelho quando a consulta foi remarcada ou cancelada em outro aparelho; roda ao abrir Consultas. `situacaoPush` diz por que o push está indisponível, e o formulário mostra o motivo. Não funciona no navegador. |
 
 Apoio fora de `services/`: `config/BaseURL.js` (URL da API), `hooks/useStorage.js`
 (armazenamento local com fallback em memória) e `utils/alerta.js` (`Alert` no celular,
@@ -346,7 +352,8 @@ gerenciado no Expo Go, navegação em pilha com estado local, camada de serviço
 mock (substituídos pela API Spring na DA-11), sessão local com biometria, lembretes locais,
 alertas compatíveis com o navegador, `app.config.js` com variáveis de ambiente, HTTP liberado
 no APK, permissões mínimas, perfis com permissões conferidas na API (DA-12) e remarcação pelo
-médico e pedidos de consulta do paciente (DA-13).
+médico e pedidos de consulta do paciente (DA-13). A partir da DA-14, cada decisão tem um
+arquivo próprio em [docs/decisoes/](docs/decisoes/README.md).
 
 ## Permissões necessárias
 
@@ -366,8 +373,8 @@ Justificativa técnica de cada permissão declarada:
 
 | Permissão | Plataforma | Justificativa |
 |---|---|---|
-| `CAMERA` / `NSCameraUsageDescription` | Android/iOS | Foto de perfil do médico e do paciente (`FotoPerfil.js`) |
-| `USE_BIOMETRIC`, `USE_FINGERPRINT` / `NSFaceIDUsageDescription` | Android/iOS | Desbloquear a sessão salva (`LoginScreen.js`); `USE_FINGERPRINT` atende Android 8 e anteriores |
+| `CAMERA` / `NSCameraUsageDescription` | Android/iOS | Foto de perfil do médico e do paciente (`services/camera.js`, usado por `FotoPerfil.js`) |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` / `NSFaceIDUsageDescription` | Android/iOS | Desbloquear a sessão salva (`services/biometria.js`, usado por `LoginScreen.js`); `USE_FINGERPRINT` atende Android 8 e anteriores |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` / `NSLocationWhenInUseUsageDescription` | Android/iOS | Distância até a clínica, só com o app aberto (`services/localizacao.js`) |
 | `POST_NOTIFICATIONS` | Android 13+ | Lembrete de consulta (`services/notificacoes.js`) |
 | `RECEIVE_BOOT_COMPLETED`, `VIBRATE` | Android | Adicionadas por `expo-notifications`: reagendar lembretes após reiniciar o aparelho e vibrar ao notificar |
@@ -458,7 +465,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 - A comunicação com a API **usa HTTP, sem criptografia**. O APK libera HTTP de propósito
   (`usesCleartextTraffic` em `app.config.js`) para alcançar os servidores de teste. Isso não
   é aceitável com dados reais de pacientes.
-- O token é guardado no aparelho sem criptografia (AsyncStorage). A chave que assina os
+- No celular, o token fica no `expo-secure-store` (Keystore/Keychain, criptografado pelo
+  sistema). No navegador não há cofre: ele fica no `localStorage`. A chave que assina os
   tokens (`jwt.secret`) está fixa em `application.properties`; em produção deve vir de uma
   variável de ambiente.
 - O token vale 1 h. Depois disso o app volta ao login (não há renovação automática).
@@ -473,8 +481,8 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
   cancela. O médico decide os próprios horários e remarca as consultas que ficaram fora deles;
   outras mudanças de consulta são da recepção.
 - O paciente não é avisado fora do app quando o pedido é respondido ou a consulta é remarcada:
-  ele vê em Minhas consultas. O lembrete local agendado no aparelho da recepção não acompanha a
-  remarcação feita pelo médico.
+  ele vê em Minhas consultas. O lembrete local da recepção acompanha a remarcação feita pelo
+  médico, mas só quando a lista de Consultas é aberta nesse aparelho (não há tarefa periódica).
 - Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
   testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
 - O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar

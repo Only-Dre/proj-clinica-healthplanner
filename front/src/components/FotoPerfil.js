@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { tirarFotoPerfil } from '../services/camera';
 import { alerta } from '../utils/alerta';
 import { cores, espaco, fonte } from '../theme';
 
@@ -8,38 +8,30 @@ import { cores, espaco, fonte } from '../theme';
 // qualquer recusa ou erro só avisa, e o cadastro continua.
 const FotoPerfil = ({ fotoUri, onChange, disabled, quem }) => {
   const capturar = async () => {
-    try {
-      const permissao = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permissao.granted) {
-        alerta(
-          'Permissão de câmera necessária',
-          permissao.canAskAgain
-            ? `Permita o acesso à câmera para fotografar o perfil ${quem}. A foto é opcional.`
-            : 'O acesso à câmera está bloqueado. Você pode habilitá-lo nos ajustes do aparelho. A foto é opcional.',
-          permissao.canAskAgain
-            ? [{ text: 'OK' }]
-            : [
-                { text: 'Agora não', style: 'cancel' },
-                { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-              ],
-        );
-        return;
-      }
+    const resultado = await tirarFotoPerfil();
 
-      const resultado = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      const uri = !resultado.canceled && resultado.assets?.[0]?.uri;
-      if (uri) onChange(uri);
-    } catch {
+    if (resultado.status === 'ok') {
+      onChange(resultado.uri);
+    } else if (resultado.status === 'negada') {
+      alerta(
+        'Permissão de câmera necessária',
+        resultado.podePerguntarNovamente
+          ? `Permita o acesso à câmera para fotografar o perfil ${quem}. A foto é opcional.`
+          : 'O acesso à câmera está bloqueado. Você pode habilitá-lo nos ajustes do aparelho. A foto é opcional.',
+        resultado.podePerguntarNovamente
+          ? [{ text: 'OK' }]
+          : [
+              { text: 'Agora não', style: 'cancel' },
+              { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+            ],
+      );
+    } else if (resultado.status === 'erro') {
       alerta(
         'Erro ao abrir a câmera',
         'Não foi possível capturar a foto. Você ainda pode concluir o cadastro sem ela.',
       );
     }
+    // 'cancelada': o usuário fechou a câmera, nada a avisar.
   };
 
   return (
