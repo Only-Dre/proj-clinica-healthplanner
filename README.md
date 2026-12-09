@@ -9,6 +9,8 @@
 Documentos complementares:
 
 - [Manual de uso](docs/MANUAL_DE_USO.md) — para quem usa o app na clínica, sem termos técnicos.
+- [Matriz de consolidação](docs/MATRIZ_DE_CONSOLIDACAO.md) — cada recurso, como falha, como é testado e quem responde por ele.
+- [Relatório de bugs](docs/RELATORIO_DE_BUGS.md) — bugs corrigidos e abertos, com passos de reprodução.
 - [Decisões arquiteturais](docs/DECISOES_ARQUITETURAIS.md) e [registros de decisão](docs/decisoes/README.md) — por que o projeto é como é.
 
 ---
@@ -286,6 +288,9 @@ proj-clinica-healthplanner/
 ├── README.md                    ← este arquivo
 ├── docs/
 │   ├── MANUAL_DE_USO.md         ← manual para o usuário final
+│   ├── MATRIZ_DE_CONSOLIDACAO.md ← recurso × service × falha × teste × responsável
+│   ├── RELATORIO_DE_BUGS.md     ← bugs com passos de reprodução
+│   ├── decisoes/                ← um registro de decisão por arquivo (DA-14 em diante)
 │   └── DECISOES_ARQUITETURAIS.md
 ├── back/                        ← API Spring Boot (porta 3002, banco H2 em back/data/)
 │   └── src/main/java/br/com/healthplanner/back/
@@ -395,8 +400,10 @@ npm run test:e2e
 ```
 
 ```bash
-# em front/ — não precisa de servidor
-npm run test:unit
+# em front/ — não precisa de servidor nem de celular
+npm test              # tudo: regras de agenda + cenários de falha dos periféricos
+npm run test:unit     # só as regras de agenda (src/utils)
+npm run test:falhas   # só os cenários de falha (testes/falhas-perifericos.test.mjs)
 ```
 
 ```bash
@@ -407,6 +414,8 @@ npm run test:unit
 | Comando | O que cobre |
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
+| `npm test` | Roda `test:unit` e `test:falhas` juntos. **56 de 56.** |
+| `npm run test:falhas` | Cenários de falha dos periféricos e serviços, com dublês de `react-native` e `expo-*` (`testes/dubles.mjs`, carregados por `testes/ganchos-de-modulos.mjs`): câmera com permissão negada (bloqueada ou não), cancelada e quebrada; biometria sem sensor, sem digital, com erro, cancelada (saída por senha) e bloqueada; GPS negado e desligado; notificações bloqueadas, módulo ausente, permissão negada ao agendar, lembrete reagendado após remarcação, apagado após cancelamento e falha ao listar; push indisponível no Expo Go; cofre nativo com erro; API desligada, sem resposta (timeout) e 401; ViaCEP sem resposta, fora do ar, sem token e só HTTPS; SMS com gateway fora do ar (com e sem app de mensagens) e paciente sem telefone. **29 de 29.** |
 | `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta (inclusive "A remarcar") e separação próximas/histórico, situação do pedido, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, só atendimento, horários ocupados com e sem id, cancelados e passados). |
 | `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. `RemarcacaoPedidosTest`: médico só altera os próprios horários, consulta fora do novo horário fica a remarcar, remarcação só dentro do atendimento e só quando pendente; pedido do paciente dentro do atendimento, sem repetir horário, aceito pela recepção (vira consulta) ou recusado com motivo, desistência. `SmsGatewayTest` e `SmsGatewayForaDoArTest`: envio pela recepção aparece na caixa de saída, telefone e mensagem inválidos, só a recepção usa o gateway, gateway fora do ar responde `503` com mensagem. **27 de 27.** |
 
@@ -416,12 +425,12 @@ API Spring); `npm run test:unit`: **27 de 27**.
 
 **O que a suíte NÃO cobre:**
 
-- Nada roda em Android ou iOS: câmera, biometria, GPS, notificações e o layout com as barras
-  do sistema só foram testados à mão.
+- Nada roda em Android ou iOS: os cenários de falha usam dublês dos módulos nativos. O
+  comportamento real de câmera, biometria, GPS, notificações e o layout com as barras do sistema
+  só foi testado à mão.
 - Telas de consultas, agenda do médico, especialidades, horários, localização/mapa, edição de
   paciente e busca por CEP (verificadas à mão no navegador).
 - SMS e mapa nativo: só testados na versão web, onde o SMS é pulado e o mapa é o OpenStreetMap.
-- Sessão expirada (401) e timeout.
 - Testes unitários só cobrem as regras de agenda e horários; as telas não têm testes de componente.
 - Não roda em CI; depende do Chrome instalado na máquina.
 
