@@ -4,6 +4,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,6 +43,16 @@ class ApiCliente {
 
     HttpResponse<String> get(String rota) throws Exception {
         return enviar("GET", rota, null);
+    }
+
+    // A clínica não abre aos domingos: data daqui a N dias, pulando para segunda se cair no domingo
+    static String diaUtil(int diasAFrente) {
+        LocalDate dia = LocalDate.now().plusDays(diasAFrente);
+        return (dia.getDayOfWeek() == DayOfWeek.SUNDAY ? dia.plusDays(1) : dia).toString();
+    }
+
+    HttpResponse<String> cancelar(Object consultaId, String motivo) throws Exception {
+        return enviar("DELETE", "/consultas/" + consultaId, "{\"motivo\":\"" + motivo + "\"}");
     }
 
     static String campo(String json, String nome) {

@@ -3,7 +3,6 @@ package br.com.healthplanner.back;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +43,7 @@ class PerfisTest {
     }
 
     private String agendar(int medicoId, int pacienteId, int diasAFrente, String hora) throws Exception {
-        String data = LocalDate.now().plusDays(diasAFrente).toString();
+        String data = ApiCliente.diaUtil(diasAFrente);
         HttpResponse<String> r = recepcao.enviar("POST", "/consultas", "{\"medicoId\":" + medicoId
                 + ",\"pacienteId\":" + pacienteId + ",\"data\":\"" + data + "\",\"hora\":\"" + hora + "\"}");
         assertThat(r.statusCode()).isEqualTo(201);
@@ -71,7 +70,7 @@ class PerfisTest {
         assertThat(medico.get("/consultas").body()).doesNotContain("\"medicoId\":4");
 
         // Cancelada continua no histórico e o paciente continua na lista do médico
-        assertThat(recepcao.enviar("DELETE", "/consultas/" + id, null).statusCode()).isEqualTo(204);
+        assertThat(recepcao.cancelar(id, "MEDICO_CANCELOU").statusCode()).isEqualTo(204);
         String historico = medico.get("/consultas?pacienteId=3").body();
         assertThat(historico).contains("\"status\":\"cancelada\"");
         assertThat(medico.get("/pacientes").body()).contains("Rafael Costa");
@@ -83,7 +82,7 @@ class PerfisTest {
     @Test
     void pacienteSoVeAsProprias() throws Exception {
         agendar(2, 1, 30, "09:00");
-        agendar(2, 4, 30, "09:30");
+        agendar(2, 4, 30, "10:00"); // consultas duram 1 h
 
         String minhas = paciente.get("/consultas").body();
         assertThat(minhas).contains("\"pacienteId\":1").doesNotContain("\"pacienteId\":4");
@@ -93,7 +92,7 @@ class PerfisTest {
 
     @Test
     void medicoEPacienteNaoAlteramCadastrosNemAgenda() throws Exception {
-        String data = LocalDate.now().plusDays(5).toString();
+        String data = ApiCliente.diaUtil(5);
         String consulta = "{\"medicoId\":1,\"pacienteId\":1,\"data\":\"" + data + "\",\"hora\":\"10:00\"}";
         assertThat(paciente.enviar("POST", "/consultas", consulta).statusCode()).isEqualTo(403);
         assertThat(medico.enviar("POST", "/consultas", consulta).statusCode()).isEqualTo(403);

@@ -9,6 +9,16 @@ const criarErro = (status, mensagem) => {
   return erro;
 };
 
+// A API responde { mensagem } (regra de negócio das consultas), { erro } (demais)
+// ou uma lista [{ campo, mensagem }] (validação de campos).
+const mensagemDeErro = (dados) => {
+  if (Array.isArray(dados)) return dados.map((e) => e.mensagem).filter(Boolean).join('\n');
+  return dados?.mensagem || dados?.erro;
+};
+
+// Listas paginadas da API vêm como { content, page }; o app usa só o conteúdo.
+export const conteudo = (resposta) => (Array.isArray(resposta) ? resposta : resposta?.content || []);
+
 export const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } = {}) => {
   const token = await getItem('token');
 
@@ -38,10 +48,7 @@ export const request = async (rota, { method = 'GET', body, timeoutMs = 8000 } =
         await removeItem('token');
         throw criarErro(401, 'Sessão expirada. Faça login novamente.');
       }
-      throw criarErro(
-        resposta.status,
-        dados?.erro || `Erro HTTP ${resposta.status}`,
-      );
+      throw criarErro(resposta.status, mensagemDeErro(dados) || `Erro HTTP ${resposta.status}`);
     }
 
     return dados;

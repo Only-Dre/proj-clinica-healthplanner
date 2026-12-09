@@ -57,7 +57,7 @@ public class PacienteController {
                     ? List.of()
                     : pacientes.findById(usuario.getPacienteId()).stream().toList();
         }
-        return pacientes.findAll(Sort.by("id"));
+        return pacientes.findByAtivoTrue(Sort.by("id"));
     }
 
     @GetMapping("/{id}")
@@ -76,25 +76,31 @@ public class PacienteController {
     public Paciente criar(@RequestBody Paciente paciente) {
         validar(paciente);
         paciente.setId(null);
+        paciente.setAtivo(true);
         return pacientes.save(paciente);
     }
 
     @PutMapping("/{id}")
     public Paciente atualizar(@PathVariable Long id, @RequestBody Paciente paciente) {
-        if (!pacientes.existsById(id)) throw naoEncontrado("Paciente não encontrado.");
+        Paciente atual = pacientes.findById(id).orElseThrow(() -> naoEncontrado("Paciente não encontrado."));
         validar(paciente);
         paciente.setId(id);
+        if (paciente.getAtivo() == null) paciente.setAtivo(atual.getAtivo());
         return pacientes.save(paciente);
     }
 
+    // Exclusão lógica: o paciente fica inativo (some da lista e não pode ter consulta
+    // agendada), mas continua ligado ao histórico das consultas dele.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
-        if (!pacientes.existsById(id)) throw naoEncontrado("Paciente não encontrado.");
+        Paciente paciente = pacientes.findById(id).filter(Paciente::estaAtivo)
+                .orElseThrow(() -> naoEncontrado("Paciente não encontrado."));
         if (consultas.existsByPacienteIdAndDataGreaterThanEqualAndStatusNot(id, LocalDate.now().toString(),
                 Consulta.CANCELADA)) {
             throw conflito("Este paciente tem consultas agendadas. Cancele-as antes de excluir o cadastro.");
         }
-        pacientes.deleteById(id);
+        paciente.setAtivo(false);
+        pacientes.save(paciente);
         return ResponseEntity.noContent().build();
     }
 

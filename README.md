@@ -199,8 +199,14 @@ foi iniciada (`back/data/` pelo `mvnw`; `data/` na raiz do repositório quando i
 IDE) e o preenche com os mesmos dados de exemplo dos mocks antigos. Para voltar aos dados
 iniciais, pare a API e apague essa pasta.
 
-Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; erros
-voltam como `{ "erro": "mensagem" }`). Qualquer perfil logado faz `GET`, mas o médico só
+O esquema do banco é criado pelas migrations Flyway em
+`back/src/main/resources/db/migration` (o Hibernate não altera tabelas). Bancos criados antes
+das migrations recebem *baseline* na V1 e seguem a partir da V2, sem perder dados.
+
+Rotas (todas exigem `Authorization: Bearer <token>`, exceto `/login` e `/logout`; sem token,
+`401`). Erros, sempre sem stack trace: regra de negócio das consultas → `400 { "mensagem": "..." }`;
+validação de campos → `400 [ { "campo", "mensagem" } ]`; id inexistente → `404`; demais →
+`{ "erro": "mensagem" }`. Qualquer perfil logado faz `GET`, mas o médico só
 recebe os próprios pacientes e consultas, e o paciente só os dele. Criar, editar e cancelar é
 da recepção, com as exceções da tabela (horários e remarcação do médico, pedidos do paciente);
 os outros casos recebem `403`:
@@ -210,13 +216,31 @@ os outros casos recebem `403`:
 | `/login` | `POST` | `{ email, senha }` → `{ token, usuario: { id, nome, email, perfil, medicoId, pacienteId } }`; token JWT válido por 1 h |
 | `/logout` | `POST` | Revoga o token enviado; sempre `204` |
 | `/perfil` | `GET` | Usuário do token |
-| `/medicos`, `/pacientes` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Exclusão recusada (`409`) se houver consulta de hoje em diante |
+| `/medicos`, `/pacientes` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | `DELETE` é exclusão lógica (`ativo: false`): some da lista e não recebe consultas, mas fica no histórico. Recusada (`409`) se houver consulta de hoje em diante |
 | `/medicos/{id}/valor-consulta` | `PUT` | `{ valorConsulta }`; o próprio médico ou a recepção |
 | `/especialidades` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem alfabética; nome repetido → `409` |
 | `/horarios` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Mesmas regras de `utils/horarios.js`; sobreposição → `409`. Recepção ou o próprio médico. Toda mudança marca `precisaRemarcar` nas consultas futuras do médico que ficaram fora do atendimento |
 | `/medicos/{id}/horarios-ocupados?data=` | `GET` | Só as horas ocupadas do médico no dia (sem dados de pacientes), para o pedido do paciente |
-| `/consultas` | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` | Em ordem de data/hora; só datas futuras; médico ou paciente já ocupado no horário → `409`. `GET ?pacienteId=` filtra o histórico de um paciente. `DELETE` cancela (status `cancelada`) e mantém no histórico; a consulta guarda o valor do médico ao ser marcada. `PUT /{id}/remarcar` `{ data, hora }`: o médico remarca uma consulta com `precisaRemarcar`, para dentro do próprio atendimento |
+| `/consultas` | `GET`, `POST`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` | Ver [Consultas](#consultas). `PUT /{id}/remarcar` `{ data, hora }`: o médico remarca uma consulta com `precisaRemarcar`, para dentro do próprio atendimento |
 | `/pedidos` | `GET`, `POST`, `DELETE /{id}`, `POST /{id}/aceitar`, `POST /{id}/recusar` | Paciente pede (dia e horário dentro do atendimento e livres) ou desiste enquanto pendente; recepção aceita (cria a consulta) ou recusa com `{ motivoRecusa }` |
+
+#### Consultas
+
+- **`POST /consultas`** `{ "idPaciente": 1, "idMedico": 2, "data": "2027-02-17T10:00" }` →
+  `201 Created`, header `Location: /consultas/{id}` e a consulta criada. `idMedico` é opcional:
+  sem ele, a API sorteia um médico ativo e livre na data/hora (opcionalmente de uma
+  `"especialidade"`). O app também pode mandar `pacienteId`/`medicoId` e `data` + `hora` separadas.
+- **Regras** (cada uma é uma classe em `back/.../service/validacao/agendamento`, injetadas como
+  lista no `AgendaDeConsultas`): segunda a sábado, das 07:00 às 19:00; duração fixa de 1 h
+  (última consulta às 18:00); antecedência mínima de 30 min e máxima de 1 ano; paciente e
+  médico ativos; uma consulta por paciente por dia; médico sem outra consulta sobreposta.
+  Valem também na edição, na remarcação e no aceite de pedido.
+- **`DELETE /consultas/{id}`** `{ "motivo": "PACIENTE_DESISTIU" | "MEDICO_CANCELOU" | "OUTROS" }`
+  → `204`. Motivo obrigatório; só com 24 h de antecedência. A consulta fica no histórico com
+  `status: "cancelada"`, `cancelada: true` e o `motivoCancelamento`.
+- **`GET /consultas`** paginado (`?page=0&size=10&sort=...`, padrão por data/hora):
+  `{ "content": [ { id, pacienteId, pacienteNome, medicoId, medicoNome, dataHora, data, hora, status, cancelada, motivoCancelamento, ... } ], "page": { size, number, totalElements, totalPages } }`.
+  `?pacienteId=` filtra o histórico de um paciente.
 
 Os mocks antigos continuam no repositório (`node servidor/auth-api.js` na porta 3001 e
 `npm run mock-api` na 3000), mas o app não os usa mais: ele fala só com a API Spring na 3002.
@@ -450,6 +474,17 @@ de `app.config.js`. Pacote Android: `com.onlydre.app_clinica`.
 | Data | Perfil | Resultado | Causa (se falhou) | APK testado em aparelho? |
 |---|---|---|---|---|
 | — | — | — | — | — |
+
+### Publicação da API no Render
+
+O [`render.yaml`](render.yaml) descreve a API (imagem Docker de [`back/Dockerfile`](back/Dockerfile),
+perfil `prod`) e um PostgreSQL gratuito. No painel do Render: **New → Blueprint**, escolha
+este repositório e confirme. O Render cria o banco, gera o `JWT_SECRET`, roda as migrations e
+publica a API em `https://healthplanner-api.onrender.com` (ou o nome livre que ele atribuir),
+já com HTTPS. Depois, aponte o app para essa URL em `EXPO_PUBLIC_API_URL`.
+
+No plano gratuito a API "dorme" após 15 min sem uso (a primeira requisição demora ~1 min) e o
+banco gratuito expira em 30 dias.
 
 ## Limitações conhecidas
 

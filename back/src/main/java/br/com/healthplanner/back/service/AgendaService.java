@@ -1,6 +1,5 @@
 package br.com.healthplanner.back.service;
 
-import static br.com.healthplanner.back.exception.Validacao.conflito;
 import static br.com.healthplanner.back.exception.Validacao.dataValida;
 import static br.com.healthplanner.back.exception.Validacao.horaValida;
 import static br.com.healthplanner.back.exception.Validacao.invalido;
@@ -22,7 +21,8 @@ import br.com.healthplanner.back.repository.MedicoRepository;
 import br.com.healthplanner.back.repository.PacienteRepository;
 
 // Regras de agenda usadas pelas consultas, pela remarcação do médico e pelos
-// pedidos de consulta do paciente.
+// pedidos de consulta do paciente. As regras de agendamento em si ficam nos
+// validadores (service/validacao), aplicados pelo AgendaDeConsultas.
 @Service
 public class AgendaService {
 
@@ -34,13 +34,15 @@ public class AgendaService {
     private final HorarioRepository horarios;
     private final MedicoRepository medicos;
     private final PacienteRepository pacientes;
+    private final AgendaDeConsultas agendaDeConsultas;
 
     public AgendaService(ConsultaRepository consultas, HorarioRepository horarios, MedicoRepository medicos,
-            PacienteRepository pacientes) {
+            PacienteRepository pacientes, AgendaDeConsultas agendaDeConsultas) {
         this.consultas = consultas;
         this.horarios = horarios;
         this.medicos = medicos;
         this.pacientes = pacientes;
+        this.agendaDeConsultas = agendaDeConsultas;
     }
 
     public static String diaSemana(String data) {
@@ -98,29 +100,15 @@ public class AgendaService {
             throw invalido("Antecedência do lembrete inválida.");
         }
 
-        // Só exige data futura quando a data/hora muda: o app regrava a consulta
-        // logo depois de criar, só para guardar o ID do lembrete.
-        boolean mudouHorario = atual == null
+        // As regras de agendamento (funcionamento, antecedência, ativos, conflitos)
+        // só rodam quando a agenda muda: o app regrava a consulta logo depois de
+        // criar, só para guardar o ID do lembrete.
+        boolean mudouAgenda = atual == null
                 || !Objects.equals(atual.getData(), consulta.getData())
-                || !Objects.equals(atual.getHora(), consulta.getHora());
-        if (mudouHorario) validarDataHora(consulta.getData(), consulta.getHora());
-
-        boolean medicoOcupado = consultas
-                .findByMedicoIdAndDataAndHoraAndStatusNot(medico.getId(), consulta.getData(), consulta.getHora(),
-                        Consulta.CANCELADA)
-                .stream().anyMatch(c -> !c.getId().equals(consulta.getId()));
-        if (medicoOcupado) {
-            throw conflito(medico.getNome() + " já tem consulta em " + consulta.getData() + " às "
-                    + consulta.getHora() + ".");
-        }
-        boolean pacienteOcupado = consultas
-                .findByPacienteIdAndDataAndHoraAndStatusNot(paciente.getId(), consulta.getData(), consulta.getHora(),
-                        Consulta.CANCELADA)
-                .stream().anyMatch(c -> !c.getId().equals(consulta.getId()));
-        if (pacienteOcupado) {
-            throw conflito(paciente.getNome() + " já tem consulta em " + consulta.getData() + " às "
-                    + consulta.getHora() + ".");
-        }
+                || !Objects.equals(atual.getHora(), consulta.getHora())
+                || !Objects.equals(atual.getMedicoId(), consulta.getMedicoId())
+                || !Objects.equals(atual.getPacienteId(), consulta.getPacienteId());
+        if (mudouAgenda) agendaDeConsultas.validar(consulta);
 
         // Os nomes vêm do cadastro, não do corpo da requisição
         consulta.setMedicoNome(medico.getNome());

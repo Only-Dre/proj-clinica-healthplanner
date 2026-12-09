@@ -58,7 +58,7 @@ public class MedicoController {
     // Todos os perfis leem: o paciente vê nome, especialidade e valor de quem o atende
     @GetMapping
     public List<Medico> listar() {
-        return medicos.findAll(Sort.by("id"));
+        return medicos.findByAtivoTrue(Sort.by("id"));
     }
 
     @GetMapping("/{id}")
@@ -80,6 +80,7 @@ public class MedicoController {
     public Medico criar(@RequestBody Medico medico) {
         validar(medico);
         medico.setId(null); // o id é sempre gerado pelo banco
+        medico.setAtivo(true);
         return medicos.save(medico);
     }
 
@@ -90,6 +91,7 @@ public class MedicoController {
         medico.setId(id);
         // O formulário da recepção não edita o preço: sem valor no corpo, mantém o atual
         if (medico.getValorConsulta() == null) medico.setValorConsulta(atual.getValorConsulta());
+        if (medico.getAtivo() == null) medico.setAtivo(atual.getAtivo());
         return medicos.save(medico);
     }
 
@@ -109,15 +111,19 @@ public class MedicoController {
         return medicos.save(medico);
     }
 
+    // Exclusão lógica: o médico fica inativo (some da lista e não recebe consultas),
+    // mas continua ligado ao histórico das consultas dele.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
-        if (!medicos.existsById(id)) throw naoEncontrado("Médico não encontrado.");
+        Medico medico = medicos.findById(id).filter(Medico::estaAtivo)
+                .orElseThrow(() -> naoEncontrado("Médico não encontrado."));
         if (consultas.existsByMedicoIdAndDataGreaterThanEqualAndStatusNot(id, LocalDate.now().toString(),
                 Consulta.CANCELADA)) {
             throw conflito("Este médico tem consultas agendadas. Cancele-as antes de excluir o cadastro.");
         }
         horarios.deleteByMedicoId(id);
-        medicos.deleteById(id);
+        medico.setAtivo(false);
+        medicos.save(medico);
         return ResponseEntity.noContent().build();
     }
 

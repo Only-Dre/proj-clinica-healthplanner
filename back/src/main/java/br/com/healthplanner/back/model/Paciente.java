@@ -5,7 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 
 @Entity
 public class Paciente {
@@ -25,7 +24,7 @@ public class Paciente {
     private String telefone;
     private String email;
 
-    @Lob
+    // TEXT na migration (no navegador pode ser um data: URI longo)
     private String fotoUri;
 
     public Paciente() {
@@ -77,6 +76,22 @@ public class Paciente {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    // false = excluído (exclusão lógica): some das listas e não pode ter consulta agendada
+    @Column(nullable = false)
+    private Boolean ativo = true;
+
+    public Boolean getAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(Boolean ativo) {
+        this.ativo = ativo;
+    }
+
+    public boolean estaAtivo() {
+        return Boolean.TRUE.equals(ativo);
     }
 
     public String getFotoUri() {
