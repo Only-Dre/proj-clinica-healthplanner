@@ -1,4 +1,4 @@
-import { request } from './api';
+import { conteudo, request } from './api';
 
 // Consultas, especialidades e horários ficam no backend Spring (back/), na
 // mesma API de médicos e pacientes: mesmo token, timeout e tratamento de 401.
@@ -11,9 +11,13 @@ const salvar = (colecao, item) =>
 
 // A API já devolve as listas ordenadas (consultas por data/hora,
 // especialidades por nome, horários por médico).
-export const listarConsultasMock = () => request('/consultas');
+// GET /consultas é paginado (10 por página por padrão); as telas precisam da agenda toda.
+export const listarConsultas = (filtro = '') => request(`/consultas?size=1000${filtro}`).then(conteudo);
+export const listarConsultasMock = () => listarConsultas();
 export const salvarConsultaMock = (consulta) => salvar('consultas', consulta);
-export const excluirConsultaMock = (id) => request(`/consultas/${id}`, { method: 'DELETE' });
+// Motivo: PACIENTE_DESISTIU, MEDICO_CANCELOU ou OUTROS (obrigatório na API)
+export const excluirConsultaMock = (id, motivo = 'OUTROS') =>
+  request(`/consultas/${id}`, { method: 'DELETE', body: { motivo } });
 
 export const listarEspecialidades = () => request('/especialidades');
 export const salvarEspecialidade = (especialidade) => salvar('especialidades', especialidade);

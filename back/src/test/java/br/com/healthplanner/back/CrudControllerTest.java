@@ -60,7 +60,7 @@ class CrudControllerTest {
 
     @Test
     void naoDeveAgendarDuasConsultasNoMesmoHorarioDoMedico() throws Exception {
-        String data = LocalDate.now().plusDays(10).toString();
+        String data = ApiCliente.diaUtil(10);
         String consulta = "{\"medicoId\":2,\"pacienteId\":1,\"data\":\"" + data + "\",\"hora\":\"10:00\"}";
 
         HttpResponse<String> primeira = api.enviar("POST", "/consultas", consulta);
@@ -70,7 +70,8 @@ class CrudControllerTest {
 
         HttpResponse<String> segunda = api.enviar("POST", "/consultas",
                 "{\"medicoId\":2,\"pacienteId\":2,\"data\":\"" + data + "\",\"hora\":\"10:00\"}");
-        assertThat(segunda.statusCode()).isEqualTo(409);
+        assertThat(segunda.statusCode()).isEqualTo(400);
+        assertThat(ApiCliente.campo(segunda.body(), "mensagem")).contains("médico já tem outra consulta");
 
         // o app regrava a consulta para guardar o ID do lembrete
         HttpResponse<String> comLembrete = api.enviar("PUT", "/consultas/" + id,
@@ -82,7 +83,7 @@ class CrudControllerTest {
 
         // médico com consulta futura não pode ser excluído
         assertThat(api.enviar("DELETE", "/medicos/2", null).statusCode()).isEqualTo(409);
-        assertThat(api.enviar("DELETE", "/consultas/" + id, null).statusCode()).isEqualTo(204);
+        assertThat(api.cancelar(id, "PACIENTE_DESISTIU").statusCode()).isEqualTo(204);
     }
 
     @Test
@@ -95,17 +96,21 @@ class CrudControllerTest {
 
     @Test
     void deveAceitarConsultaAteUmAnoEDepoisNao() throws Exception {
-        String umAno = LocalDate.now().plusYears(1).toString();
+        LocalDate limite = LocalDate.now().plusYears(1);
+        // a clínica não abre aos domingos: recua um dia para continuar dentro do limite
+        String umAno = (limite.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? limite.minusDays(1) : limite).toString();
         HttpResponse<String> noLimite = api.enviar("POST", "/consultas",
                 "{\"medicoId\":3,\"pacienteId\":3,\"data\":\"" + umAno + "\",\"hora\":\"14:00\"}");
         assertThat(noLimite.statusCode()).isEqualTo(201);
-        api.enviar("DELETE", "/consultas/" + ApiCliente.campo(noLimite.body(), "id"), null);
+        api.cancelar(ApiCliente.campo(noLimite.body(), "id"), "OUTROS");
 
-        String depois = LocalDate.now().plusYears(1).plusDays(1).toString();
+        LocalDate passouDoLimite = LocalDate.now().plusYears(1).plusDays(1);
+        String depois = (passouDoLimite.getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                ? passouDoLimite.plusDays(1) : passouDoLimite).toString();
         HttpResponse<String> passou = api.enviar("POST", "/consultas",
                 "{\"medicoId\":3,\"pacienteId\":3,\"data\":\"" + depois + "\",\"hora\":\"14:00\"}");
         assertThat(passou.statusCode()).isEqualTo(400);
-        assertThat(ApiCliente.campo(passou.body(), "erro")).contains("1 ano");
+        assertThat(ApiCliente.campo(passou.body(), "mensagem")).contains("1 ano");
     }
 
     @Test

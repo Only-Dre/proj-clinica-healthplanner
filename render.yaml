@@ -1,0 +1,48 @@
+# Blueprint do Render: API Spring Boot (pasta back/) + PostgreSQL.
+# No painel do Render: New > Blueprint > este repositório. O Render cria o banco,
+# gera o JWT_SECRET e publica a API em https://<nome>.onrender.com (HTTPS).
+services:
+  - type: web
+    name: healthplanner-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./back/Dockerfile
+    dockerContext: ./back
+    # Só republica quando a API muda (o app em front/ não entra na imagem)
+    buildFilter:
+      paths:
+        - back/**
+        - render.yaml
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase:
+          name: healthplanner-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: healthplanner-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: healthplanner-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: healthplanner-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: healthplanner-db
+          property: password
+
+databases:
+  - name: healthplanner-db
+    plan: free
+    region: virginia
+    databaseName: healthplanner
+    user: healthplanner

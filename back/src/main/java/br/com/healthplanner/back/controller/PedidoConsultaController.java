@@ -76,7 +76,8 @@ public class PedidoConsultaController {
         Paciente paciente = pacientes.findById(usuario.getPacienteId())
                 .orElseThrow(() -> invalido("Paciente não encontrado."));
         if (pedido.getMedicoId() == null) throw invalido("Escolha o médico.");
-        Medico medico = medicos.findById(pedido.getMedicoId()).orElseThrow(() -> invalido("Médico não encontrado."));
+        Medico medico = medicos.findById(pedido.getMedicoId()).filter(Medico::estaAtivo)
+                .orElseThrow(() -> invalido("Médico não encontrado."));
 
         AgendaService.validarDataHora(pedido.getData(), pedido.getHora());
         if (!agenda.dentroDoAtendimento(medico.getId(), pedido.getData(), pedido.getHora())) {

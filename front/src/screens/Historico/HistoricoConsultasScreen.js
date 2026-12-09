@@ -10,8 +10,8 @@ import Botao from '../../components/Botao';
 import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import LinhaInfo from '../../components/LinhaInfo';
 import Selo from '../../components/Selo';
-import { irParaLogin, listarMedicos, request, sessaoExpirou } from '../../services/api';
-import { desistirPedido, listarPedidos } from '../../services/consultas';
+import { irParaLogin, listarMedicos, sessaoExpirou } from '../../services/api';
+import { desistirPedido, listarConsultas, listarPedidos } from '../../services/consultas';
 import { alerta } from '../../utils/alerta';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 import { separarHistorico, situacaoConsulta, situacaoPedido } from '../../utils/agenda';
@@ -35,7 +35,7 @@ const HistoricoConsultasScreen = ({ route, navigation }) => {
     setErro('');
     try {
       const [lista, listaMedicos, listaPedidos] = await Promise.all([
-        request(paciente ? `/consultas?pacienteId=${paciente.id}` : '/consultas'),
+        listarConsultas(paciente ? `&pacienteId=${paciente.id}` : ''),
         listarMedicos(),
         paciente ? [] : listarPedidos(),
       ]);
