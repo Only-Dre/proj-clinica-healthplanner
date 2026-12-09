@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import * as LocalAuthentication from 'expo-local-authentication';
 import {
   Image,
   KeyboardAvoidingView,
@@ -15,6 +14,7 @@ import CampoTexto from '../../components/CampoTexto';
 import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
+import { autenticarComBiometria, verificarBiometria } from '../../services/biometria';
 import { lerToken, salvarToken } from '../../services/cofre';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
@@ -36,34 +36,15 @@ const LoginScreen = ({ navigation }) => {
 
   useEffect(() => {
     let ativo = true;
-    const verificarBiometria = async () => {
+    const conferirBiometria = async () => {
       const token = await lerToken();
       if (!ativo || !token) return;
 
-      try {
-        const temHardware = await LocalAuthentication.hasHardwareAsync();
-        if (!ativo) return;
-        if (!temHardware) {
-          setEstadoBiometria('Este aparelho não possui sensor biométrico.');
-          return;
-        }
-
-        const biometriaCadastrada = await LocalAuthentication.isEnrolledAsync();
-        if (!ativo) return;
-        if (!biometriaCadastrada) {
-          setEstadoBiometria('Este aparelho não possui biometria cadastrada.');
-          return;
-        }
-
-        setEstadoBiometria('disponivel');
-      } catch {
-        if (ativo) {
-          setEstadoBiometria('Não foi possível verificar a biometria deste aparelho.');
-        }
-      }
+      const situacao = await verificarBiometria();
+      if (ativo) setEstadoBiometria(situacao.disponivel ? 'disponivel' : situacao.motivo);
     };
 
-    verificarBiometria();
+    conferirBiometria();
     return () => {
       ativo = false;
     };
@@ -92,18 +73,10 @@ const LoginScreen = ({ navigation }) => {
   const handleLoginBiometrico = async () => {
     setCarregando(true);
     try {
-      const resultado = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Desbloquear a sessão salva do HealthPlanner',
-        cancelLabel: 'Entrar com e-mail e senha',
-        disableDeviceFallback: true,
-      });
-
-      if (!resultado.success) {
-        if (
-          resultado.error !== 'user_cancel' &&
-          resultado.error !== 'system_cancel' &&
-          resultado.error !== 'app_cancel'
-        ) {
+      const resultado = await autenticarComBiometria();
+      if (!resultado.ok) {
+        // Cancelar é a saída por senha: o formulário continua na tela.
+        if (!resultado.cancelado) {
           alerta('Biometria não concluída', 'Tente novamente ou entre com e-mail e senha.');
         }
         return;

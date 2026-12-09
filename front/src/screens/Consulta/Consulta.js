@@ -7,7 +7,7 @@ import { AvisoErro, Carregando, ListaVazia } from '../../components/Estados';
 import LinhaInfo from '../../components/LinhaInfo';
 import { alerta } from '../../utils/alerta';
 import { excluirConsultaMock, listarConsultasMock } from '../../services/consultas';
-import { cancelarLembreteConsulta, OPCOES_LEMBRETE } from '../../services/notificacoes';
+import { cancelarLembreteConsulta, OPCOES_LEMBRETE, sincronizarLembretes } from '../../services/notificacoes';
 import { cancelada, situacaoConsulta } from '../../utils/agenda';
 import { formatarData } from '../../utils/datas';
 import { formatarMoeda } from '../../utils/moeda';
@@ -34,6 +34,7 @@ const Consulta = ({ navigation }) => {
   const [pacientes, setPacientes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [avisoLembretes, setAvisoLembretes] = useState('');
 
   const carregarDados = async () => {
     setCarregando(true);
@@ -46,6 +47,20 @@ const Consulta = ({ navigation }) => {
       ]);
       // Canceladas continuam na API para o histórico, mas saem da lista de trabalho
       setConsultas(dadosConsultas.filter((c) => !cancelada(c)));
+      // Em segundo plano: lembretes deste aparelho seguem remarcações e
+      // cancelamentos feitos em outro aparelho. Não segura a lista.
+      sincronizarLembretes(dadosConsultas).then(({ reagendados, cancelados }) => {
+        if (reagendados || cancelados) {
+          setAvisoLembretes(
+            [
+              reagendados && `${reagendados} lembrete(s) reagendado(s) por remarcação`,
+              cancelados && `${cancelados} lembrete(s) apagado(s) por cancelamento`,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          );
+        }
+      });
       setMedicos(dadosMedicos);
       setPacientes(dadosPacientes);
     } catch (falha) {
@@ -110,6 +125,8 @@ const Consulta = ({ navigation }) => {
               <AvisoErro texto={erro} />
               <Botao titulo="Tentar novamente" icone="refresh" variante="secundario" onPress={carregarDados} />
             </View>
+          ) : avisoLembretes ? (
+            <LinhaInfo icone="notifications-outline" texto={avisoLembretes} />
           ) : null
         }
         ListEmptyComponent={
