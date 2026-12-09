@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import * as LocalAuthentication from 'expo-local-authentication';
 import {
   Image,
   KeyboardAvoidingView,
@@ -15,6 +14,8 @@ import CampoTexto from '../../components/CampoTexto';
 import { alerta } from '../../utils/alerta';
 import { useStorage } from '../../hooks/useStorage';
 import { login } from '../../services/api';
+import { autenticarComBiometria, verificarBiometria } from '../../services/biometria';
+import { lerToken, salvarToken } from '../../services/cofre';
 import { cores, espaco, fonte, raio, sombra } from '../../theme';
 
 const Logo = require('../../../assets/logo.png');
@@ -31,38 +32,19 @@ const LoginScreen = ({ navigation }) => {
   const [senha, setSenha] = useState('clinica123');
   const [carregando, setCarregando] = useState(false);
   const [estadoBiometria, setEstadoBiometria] = useState(null);
-  const { getItem, setItem } = useStorage();
+  const { setItem } = useStorage();
 
   useEffect(() => {
     let ativo = true;
-    const verificarBiometria = async () => {
-      const token = await getItem('token');
+    const conferirBiometria = async () => {
+      const token = await lerToken();
       if (!ativo || !token) return;
 
-      try {
-        const temHardware = await LocalAuthentication.hasHardwareAsync();
-        if (!ativo) return;
-        if (!temHardware) {
-          setEstadoBiometria('Este aparelho não possui sensor biométrico.');
-          return;
-        }
-
-        const biometriaCadastrada = await LocalAuthentication.isEnrolledAsync();
-        if (!ativo) return;
-        if (!biometriaCadastrada) {
-          setEstadoBiometria('Este aparelho não possui biometria cadastrada.');
-          return;
-        }
-
-        setEstadoBiometria('disponivel');
-      } catch {
-        if (ativo) {
-          setEstadoBiometria('Não foi possível verificar a biometria deste aparelho.');
-        }
-      }
+      const situacao = await verificarBiometria();
+      if (ativo) setEstadoBiometria(situacao.disponivel ? 'disponivel' : situacao.motivo);
     };
 
-    verificarBiometria();
+    conferirBiometria();
     return () => {
       ativo = false;
     };
@@ -77,7 +59,7 @@ const LoginScreen = ({ navigation }) => {
       // 401 -> "E-mail ou senha inválidos."
       // sem rede -> "Não foi possível conectar ao servidor."
       const dados = await login(emailLogin, senhaLogin);
-      await setItem('token', dados.token);
+      await salvarToken(dados.token);
       // { id, nome, email, perfil, medicoId, pacienteId }
       await setItem('usuario', JSON.stringify(dados.usuario));
       navigation.replace('Menu');
@@ -91,24 +73,16 @@ const LoginScreen = ({ navigation }) => {
   const handleLoginBiometrico = async () => {
     setCarregando(true);
     try {
-      const resultado = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Desbloquear a sessão salva do HealthPlanner',
-        cancelLabel: 'Entrar com e-mail e senha',
-        disableDeviceFallback: true,
-      });
-
-      if (!resultado.success) {
-        if (
-          resultado.error !== 'user_cancel' &&
-          resultado.error !== 'system_cancel' &&
-          resultado.error !== 'app_cancel'
-        ) {
+      const resultado = await autenticarComBiometria();
+      if (!resultado.ok) {
+        // Cancelar é a saída por senha: o formulário continua na tela.
+        if (!resultado.cancelado) {
           alerta('Biometria não concluída', 'Tente novamente ou entre com e-mail e senha.');
         }
         return;
       }
 
-      const token = await getItem('token');
+      const token = await lerToken();
       if (!token) {
         setEstadoBiometria(null);
         alerta('Sessão indisponível', 'Entre com e-mail e senha para iniciar uma nova sessão.');
