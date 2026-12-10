@@ -17,6 +17,7 @@ Documentos complementares:
 - [Matriz de consolidação](docs/MATRIZ_DE_CONSOLIDACAO.md) — cada recurso, como falha, como é testado e quem responde por ele.
 - [Relatório de bugs](docs/RELATORIO_DE_BUGS.md) — bugs corrigidos e abertos, com passos de reprodução.
 - [Decisões arquiteturais](docs/DECISOES_ARQUITETURAIS.md) e [registros de decisão](docs/decisoes/README.md) — por que o projeto é como é.
+- [Apresentação da Atividade Desafiadora](#apresentação-da-atividade-desafiadora-aulas-01-a-14) — Matriz de Contribuições, roteiro dos 10 minutos e pendências declaradas.
 
 ---
 
@@ -575,11 +576,121 @@ banco gratuito expira em 30 dias.
 | Versão do SDK | Precisa ser o Expo Go do SDK 58 | Independe do Expo Go |
 | HTTP sem criptografia | Permitido | Permitido só por causa do `usesCleartextTraffic` |
 
+## Apresentação da Atividade Desafiadora (Aulas 01 a 14)
+
+Fechamento das Aulas 01 a 14: 10 minutos, app rodando ao vivo e cada integrante mostrando o
+que construiu. Documentação, build de produção e publicação ficam fora deste recorte.
+
+### Matriz de Contribuições
+
+Levantada do histórico da `main` em 10/12/2026 (`git shortlog -sn --no-merges main` e merges de
+Pull Request). Cada integrante commitou com duas identidades (conta pessoal e conta do
+laboratório/SENAI); os números abaixo já somam as duas.
+
+| Integrante | Aulas / recursos sob sua responsabilidade | Telas, services e arquivos principais | Evidências (commits, PRs, merges) | O que demonstra |
+|---|---|---|---|---|
+| **André Luiz Rodrigues Fernandes** (`Only-Dre`) | Aulas 01–02 (repositório e esqueleto do back), 04 (cliente HTTP e autenticação), 06 (GPS) e 08 (primeira versão dos lembretes); regras de agendamento e cancelamento na API | `services/api.js`, `config/BaseURL.js`, `services/localizacao.js`, `screens/Localizacao/LocalizacaoScreen.js`, `services/notificacoes.js` (versão inicial), `back/.../service/validacao/`, migrations Flyway, `render.yaml` | 12 commits; 8 PRs (#11–#16, #42 e #43); fez o merge de 18 PRs (#6–#10, #17–#20, #29–#31, #33–#36, #39 e #42) | Login com token e `401` tratado; distância até a clínica; regras de agendamento (antecedência, horário da clínica, conflito) |
+| **Edson Henrique Abreu de Souza** (`Edsouzaa`) | Aulas 03 (servidor mock e CRUD), 04 (token no cofre e Sair), 05 (`httpExterno.js` e ViaCEP), 06 (foto de perfil e biometria em service), 08 (lembrete que acompanha remarcação), 12–13 (mapa, SMS pelos dois caminhos, matriz de consolidação) e 14 (testes de falha e relatório de bugs) | `services/cofre.js`, `services/httpExterno.js`, `services/cep.js`, `services/camera.js`, `services/biometria.js`, `services/sms.js`, `components/FotoPerfil.js`, `components/MapaClinica.js`, `SmsController.java`, `testes/falhas-perifericos.test.mjs`, `theme.js` e `components/`, `docs/decisoes/DA-14` a `DA-17` | 35 commits; 23 PRs (#2, #3, #5–#10, #21–#28 e #35–#41); fez o merge de #1, #4, #11, #14 e #15 | Foto de perfil com permissão negada; mapa da clínica; SMS de cancelamento (gateway simulado e app de mensagens); `npm test` com os cenários de falha |
+| **Gustavo dos Santos Oliveira** (`gustavoliveira259-debug`) | Aula 03 (telas de CRUD de médicos e pacientes consumindo a API), API Spring completa (JWT, JPA/H2, consultas, horários, especialidades), perfis de acesso, pedidos de consulta e remarcação, upgrade do Expo SDK 58, e2e e área segura | `screens/Medico/`, `screens/Paciente/`, `screens/Pedido/`, `screens/Remarcacao/`, `screens/Historico/`, `back/.../controller/`, `back/.../model/`, `back/.../auth/`, `e2e/smoke-web.js`, `app.config.js` | 22 commits; 12 PRs (#1, #4, #17–#20 e #29–#34); fez o merge de #2, #3, #5, #12, #13, #16, #21, #27, #28 e #43 | CRUD de médicos com lista recarregada do servidor; perfis (recepção, médico, paciente); pedido de consulta aceito pela recepção; API fora do ar tratada |
+
+**Sobre a autoria:**
+
+- O PR #43 (Splash e oferta de biometria) foi aberto por André, tem o commit registrado como
+  `GitHub Copilot` e o merge foi feito por Gustavo.
+- 12 commits têm a linha `Co-authored-by: Claude` (assistente de IA): 7 de Edson, 4 de Gustavo e
+  1 de André. Cada integrante responde pelo código desses commits na arguição.
+- "Fez o merge" não é o mesmo que revisar. Dos 43 PRs, **32 foram aprovados** antes do merge.
+  Os 11 sem aprovação são:
+  - 10 PRs empilhados (#22–#26, #32, #37, #38, #40 e #41), que entraram em outra branch e
+    chegaram à `main` dentro de PRs aprovados (#21, #31, #35, #36 e #39);
+  - o #42, que entrou direto na `main` **sem aprovação**.
+- Quem aprovou cada PR aparece ao abrir o PR no GitHub (barra lateral **Reviewers**).
+
+**Como conferir no Git:**
+
+```bash
+git shortlog -sn --no-merges main     # commits por autor
+git log --author="Edsouzaa" --oneline # commits de um integrante
+git log --oneline --graph --all       # branches e merges do time
+```
+
+No GitHub: **Insights → Contributors** e a aba **Pull requests** (filtro *Closed*).
+
+### Evidências por aula
+
+| Aulas | Evidência esperada | Situação no projeto |
+|---|---|---|
+| 01–02 | Repositório, README, `main` protegida, branch por módulo, PRs revisados | ✅ 43 PRs com merge (33 direto na `main`, 10 empilhados), 32 aprovados; uma branch por assunto (`feat/`, `fix/`, `docs/`, `chore/`) |
+| 03 | CRUD de médicos e pacientes pela API, carregando/erro, lista recarregada | ✅ Telas Médicos e Pacientes, componente `Estados.js` |
+| 04 | Token no `expo-secure-store`, `api.js` como único cliente HTTP, `401` tratado, logout | ✅ `cofre.js`, `api.js` (`sessaoExpirou`), botão **Sair** com `POST /logout` |
+| 05 | `httpExterno.js` separado, integração real, registro de decisão | ✅ ViaCEP pelo `httpExterno.js`; [DA-14](docs/decisoes/DA-14-http-externo-separado.md) |
+| 06 | Foto de perfil, biometria com saída por senha, distância, permissão negada | ✅ `camera.js`, `biometria.js`, `localizacao.js` |
+| 07 | Sinais vitais via BLE (modo real e simulado) | ❌ **Pendência:** não implementado |
+| 08–09 | Lembrete que acompanha a consulta; push ou estado indisponível | 🟡 Lembrete local (criar, remarcar, cancelar); push mostrado como indisponível ([DA-16](docs/decisoes/DA-16-lembrete-acompanha-remarcacao.md)) |
+| 10–11 | Conflitos sem travar (progresso e cancelar), medições, sincronização | ❌ **Pendência:** o conflito é conferido na API (`409`), sem processamento em segundo plano nem sincronização periódica |
+| 12–13 | Mapa acessível (também em texto), SMS pelos dois caminhos, matriz | ✅ `MapaClinica.js` + texto; `sms.js` ([DA-17](docs/decisoes/DA-17-sms-por-dois-caminhos.md)); [matriz](docs/MATRIZ_DE_CONSOLIDACAO.md) |
+| 14 | `npm test` verde, falhas de periféricos, relatório de bugs | ✅ `npm test` 56/56; [relatório de bugs](docs/RELATORIO_DE_BUGS.md) |
+
+### Roteiro dos 10 minutos
+
+Sugestão de divisão, conforme a Matriz: confirmem no ensaio.
+
+| Tempo | Bloco | O que mostrar | Quem conduz |
+|---|---|---|---|
+| 0:00–1:00 | Abertura | Time, problema da clínica e a Matriz de Contribuições | André |
+| 1:00–5:30 | Demonstração ao vivo | Fluxo abaixo, cada um na própria parte | Todos |
+| 5:30–7:30 | Arquitetura e decisões | Camada `services/` (nenhuma tela fala direto com rede, cofre ou periférico) e a DA-14 ou DA-15 | Edson |
+| 7:30–9:00 | Qualidade e versionamento | `npm test` verde, um cenário de falha (ex.: câmera negada), `git log --graph` e um PR revisado | Edson (testes) e André (repositório) |
+| 9:00–10:00 | Fechamento | Recurso mais frágil, pendências e o que o time faria diferente | Gustavo |
+
+**Fluxo da demonstração:**
+
+| # | Passo | Aulas | Quem demonstra |
+|---|---|---|---|
+| 1 | Login por senha (ou biometria), token guardado no cofre | 04, 06 | André |
+| 2 | Lista de médicos vinda da API; cadastrar ou editar um médico | 03 | Gustavo |
+| 3 | Localização: mapa da clínica e distância até ela | 05, 06, 12 | Edson (mapa) / André (GPS) |
+| 4 | Agendar consulta e mostrar o lembrete local agendado | 08 | André |
+| 5 | Foto de perfil pela câmera, negando a permissão uma vez | 06 | Edson |
+| 6 | Cancelar a consulta: lembrete some e SMS de cancelamento é oferecido | 08, 13 | Gustavo (cancelamento e histórico) / Edson (SMS) |
+| 7 | Falha provocada: parar a API Spring e mostrar "Não foi possível conectar ao servidor." com **Tentar novamente** | 03, 04 | Gustavo |
+
+**Servidores no ar antes de começar:** neste projeto, só a **API Spring na porta 3002** e o
+**Expo na 8081**. Os mocks antigos (json-server na 3000 e auth-api na 3001) não são mais usados
+pelo app. O celular encontra a API pelo IP do Expo, e não por `localhost` (ver
+[Por que `localhost` não funciona no celular](#por-que-localhost-não-funciona-no-celular)).
+Usar apenas as contas de teste: nenhum token nem dado real na tela projetada.
+
+### Pendências declaradas
+
+- **Bluetooth / sinais vitais (Aula 07):** não implementado.
+- **Processamento sem travar e sincronização em segundo plano (Aulas 10–11):** não
+  implementados. O lembrete só se ajusta a remarcações feitas em outro aparelho quando a lista
+  de Consultas é aberta.
+- **Push (Aula 09):** não implementado; o app mostra o motivo ("push indisponível").
+- **Gateway de SMS:** simulado; a mensagem fica na caixa de saída da API e não chega ao celular.
+- **HTTPS:** a API local usa HTTP; HTTPS só com a publicação no Render.
+- **Recurso mais frágil:** a conexão celular ↔ computador (mesma rede, firewall nas portas 8081
+  e 3002). Redes de escola que isolam aparelhos impedem o uso; o contorno é o celular como roteador.
+
+### Checklist antes do dia
+
+- [ ] Ensaiar duas vezes com cronômetro, no aparelho e na máquina da apresentação
+- [ ] Clonar em pasta limpa, rodar `npm install` e seguir este README do zero
+- [ ] Testar o espelhamento do celular no projetor
+- [ ] Conferir o IP da máquina no dia (ou usar o celular como roteador)
+- [ ] API e Expo já no ar, app aberto na tela de Login antes de começar
+- [ ] Rodar `npm test` na véspera e escolher o cenário de falha que será mostrado
+- [ ] Fonte do terminal e do editor maior; notificações do computador e do celular silenciadas
+- [ ] **Plano B:** capturas de tela de cada passo do fluxo e um vídeo de até 2 minutos do app no
+      aparelho. Se o app não abrir no primeiro minuto, seguir o roteiro pelo plano B, sem depurar ao vivo
+
 ## Equipe e colaboração
 
 - Uma branch por assunto (`feat/`, `fix/`, `chore/`, `docs/`).
 - Commits no padrão `tipo: descrição` em português (ex.: `fix: corrige cadastro de médico`).
-- Toda mudança entra na `main` por Pull Request revisado por outro integrante da squad.
+- Toda mudança entra na `main` por Pull Request. Todos os PRs que entraram direto na `main` foram
+  aprovados, exceto o #42.
 
 ## Licença
 
