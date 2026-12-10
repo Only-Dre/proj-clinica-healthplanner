@@ -1,44 +1,55 @@
 import React, { useEffect } from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { lerToken } from '../../services/cofre';
+import { useStorage } from '../../hooks/useStorage';
+import { cores, fonte } from '../../theme';
 
-const Logo = require('../../../assets/logo.png')
+const Logo = require('../../../assets/logo.png');
 
 const Splash = ({ navigation }) => {
   useEffect(() => {
-    // Simula o carregamento de recursos ou APIs
-    setTimeout(() => {
-      // Transiciona para a tela principal/menu
-      navigation.replace('Menu');
-    }, 3000); // 3 segundos
-  }, []);
+    let ativo = true;
+
+    const abrirAplicativo = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (!ativo) return;
+
+      const token = await lerToken();
+      const { getItem } = useStorage();
+      const usuario = await getItem('usuario');
+      navigation.replace(token && usuario ? 'Menu' : 'Login');
+    };
+
+    abrirAplicativo();
+    return () => {
+      ativo = false;
+    };
+  }, [navigation]);
 
   return (
     <View style={styles.container}>
-      <Image style={styles.logo} source={Logo} />
-      <Text>Carregando...</Text>
+      <Image style={styles.logo} source={Logo} resizeMode="contain" />
+      <Text style={styles.texto}>Carregando HealthPlanner...</Text>
     </View>
   );
 };
 
-// Crie seus estilos usando StyleSheet.create
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    // Note que as propriedades de layout e valores são sem aspas (exceto cores)
-    justifyContent: 'center', 
+    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
-  },
-  title: {
-    textAlign: 'center',
-    fontSize: 16, 
-    fontWeight: 'bold', // Use 'bold' como string ou o número (ex: '700')
+    backgroundColor: cores.fundo,
   },
   logo: {
-    // ESSENCIAL para imagens locais: definir width e height
-    width: '70%', 
-    height: '70%',
-    resizeMode: 'contain'    // Você também pode usar valores absolutos: width: 200, height: 200,
+    width: 180,
+    height: 180,
+  },
+  texto: {
+    marginTop: 16,
+    color: cores.textoSuave,
+    fontSize: fonte.normal,
   },
 });
+
 export default Splash;

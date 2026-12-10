@@ -32,7 +32,7 @@ const LoginScreen = ({ navigation }) => {
   const [senha, setSenha] = useState('clinica123');
   const [carregando, setCarregando] = useState(false);
   const [estadoBiometria, setEstadoBiometria] = useState(null);
-  const { setItem } = useStorage();
+  const { getItem, setItem } = useStorage();
 
   useEffect(() => {
     let ativo = true;
@@ -62,7 +62,11 @@ const LoginScreen = ({ navigation }) => {
       await salvarToken(dados.token);
       // { id, nome, email, perfil, medicoId, pacienteId }
       await setItem('usuario', JSON.stringify(dados.usuario));
-      navigation.replace('Menu');
+
+      // Após o primeiro login por senha, oferece a biometria imediatamente.
+      // Nas próximas entradas ela já poderá aparecer diretamente no botão.
+      const ofereceu = await oferecerBiometriaAposLogin();
+      if (!ofereceu) navigation.replace('Menu');
     } catch (e) {
       alerta('Erro', e.message);
     } finally {
@@ -95,6 +99,40 @@ const LoginScreen = ({ navigation }) => {
     } finally {
       setCarregando(false);
     }
+  };
+
+  const oferecerBiometriaAposLogin = async () => {
+    if (Platform.OS === 'web') return false;
+
+    const oferecida = await getItem('biometriaOferecida');
+    const situacao = await verificarBiometria();
+    if (!situacao.disponivel) {
+      setEstadoBiometria(situacao.motivo);
+      return false;
+    }
+
+    setEstadoBiometria('disponivel');
+    if (oferecida === 'sim') return false;
+
+    await setItem('biometriaOferecida', 'sim');
+    alerta('Usar biometria?', 'Deseja usar sua digital ou reconhecimento facial para desbloquear esta sessão no próximo acesso?', [
+      {
+        text: 'Agora não',
+        style: 'cancel',
+        onPress: () => navigation.replace('Menu'),
+      },
+      {
+        text: 'Usar agora',
+        onPress: async () => {
+          const resultado = await autenticarComBiometria();
+          if (!resultado.ok && !resultado.cancelado) {
+            alerta('Biometria não concluída', 'Você pode tentar novamente na próxima tela de login.');
+          }
+          navigation.replace('Menu');
+        },
+      },
+    ]);
+    return true;
   };
 
   return (
@@ -158,24 +196,25 @@ const LoginScreen = ({ navigation }) => {
             />
           </View>
 
-          {/* SOMENTE PARA TESTES: remover antes de publicar o app. */}
-          <View style={styles.cartaoTeste}>
-            <Text style={styles.tituloTeste}>Acesso rápido · somente para testes</Text>
-            <View style={styles.linhaTeste}>
-              {CONTAS_TESTE.map((conta) => (
-                <Botao
-                  key={conta.email}
-                  titulo={conta.titulo}
-                  icone={conta.icone}
-                  variante="contorno"
-                  compacto
-                  disabled={carregando}
-                  onPress={() => entrar(conta.email, conta.senha)}
-                  style={styles.botaoTeste}
-                />
-              ))}
+          {__DEV__ && (
+            <View style={styles.cartaoTeste}>
+              <Text style={styles.tituloTeste}>Acesso rápido · somente para testes</Text>
+              <View style={styles.linhaTeste}>
+                {CONTAS_TESTE.map((conta) => (
+                  <Botao
+                    key={conta.email}
+                    titulo={conta.titulo}
+                    icone={conta.icone}
+                    variante="contorno"
+                    compacto
+                    disabled={carregando}
+                    onPress={() => entrar(conta.email, conta.senha)}
+                    style={styles.botaoTeste}
+                  />
+                ))}
+              </View>
             </View>
-          </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
