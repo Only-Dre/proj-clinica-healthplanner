@@ -92,7 +92,10 @@ direto à tela certa.
 
 ## 3. Entrar com digital ou rosto
 
-Depois do primeiro acesso com e-mail e senha, o aplicativo lembra de você neste celular.
+Depois do primeiro acesso por e-mail e senha, o aplicativo oferece imediatamente o uso da
+biometria se o aparelho tiver sensor e digital ou Face ID cadastrados. Escolha **Usar agora**
+para confirmar a ativação ou **Agora não** para continuar pela senha. Depois, o botão
+**Entrar com biometria** fica disponível enquanto houver uma sessão salva neste aparelho.
 
 1. Abra o HealthPlanner.
 2. Toque em **Entrar com biometria**.

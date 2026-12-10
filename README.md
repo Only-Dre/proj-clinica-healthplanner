@@ -6,6 +6,11 @@
 **Curso:** Superior de Tecnologia em Análise e Desenvolvimento de Sistemas — Turma STADS
 **Professor:** Prof. Dr. Maurício Falvo
 
+> **Última revisão do código:** 10/12/2026.
+>
+> Correções recentes: Splash ativa na inicialização, oferta imediata de biometria após o primeiro login,
+> acesso rápido restrito a builds de desenvolvimento e documentação alinhada ao estado atual do projeto.
+
 Documentos complementares:
 
 - [Manual de uso](docs/MANUAL_DE_USO.md) — para quem usa o app na clínica, sem termos técnicos.
@@ -81,7 +86,7 @@ Ensino.
 
 | Tela | Funcionalidade | Navega para |
 |---|---|---|
-| Login | Entrada por e-mail e senha, ou desbloqueio por biometria da sessão já salva; botões de acesso rápido por perfil (somente para testes) | Menu |
+| Login | Entrada por e-mail e senha, oferta de ativação da biometria após o primeiro login ou desbloqueio da sessão já salva; botões de acesso rápido por perfil somente em modo desenvolvimento | Menu |
 | Menu | Saudação com o nome do usuário, cartões conforme o perfil e botão **Sair** no cabeçalho | Recepção: Médicos, Pacientes, Consultas, Pedidos de consulta, Agenda do médico, Especialidades, Horários, Localização. Médico: Minha agenda, Meus horários, Remarcar consultas, Meus pacientes, Valor da consulta, Localização. Paciente: Minhas consultas, Pedir consulta, Localização. Aviso no topo quando há consultas a remarcar (médico) ou pedidos pendentes (recepção). Login (ao sair) |
 | Médicos (listagem) | Lista em ordem alfabética com foto ou iniciais, pesquisa por nome/especialidade, detalhes ao tocar, editar e excluir | Cadastro/Edição de Médico |
 | Cadastro/Edição de Médico | Formulário com foto opcional pela câmera e endereço preenchido pelo CEP | Médicos |
@@ -99,7 +104,7 @@ Ensino.
 | Horários de atendimento | Horários semanais por médico, com validação de formato e de conflito. O médico ("Meus horários") vê e altera só os dele; depois de cada mudança, o app avisa as consultas que precisam ser remarcadas | Remarcar consultas |
 | SMS enviados | Caixa de saída do gateway de SMS simulado (só a recepção) | — |
 | Localização | Mapa da clínica, botão de rota no app de mapas, distância em linha reta e tempo a pé | — |
-| Splash | Tela de abertura com o logo. Existe em `src/screens/Splash`, mas **não está registrada** na navegação: o app abre direto no Login | — |
+| Splash | Tela de abertura com o logo; restaura a sessão salva ou abre o Login | — |
 
 ## Tecnologias
 
@@ -272,9 +277,9 @@ desenvolvimento; a senha fica gravada com BCrypt):
 | Médico (`medico`) | `joao@clinica.com` | `medico123` |
 | Paciente (`paciente`) | `lucas@exemplo.com` | `paciente123` |
 
-Os três aparecem como botões de **acesso rápido** na tela de login (somente para testes). O
-médico e o paciente ficam ligados ao cadastro com o mesmo e-mail (João de Oliveira e Lucas
-Pereira): a ligação é feita ao subir a API e conferida de novo a cada login.
+Os três aparecem como botões de **acesso rápido** somente em builds de desenvolvimento (`__DEV__`).
+Eles não são exibidos em builds de produção. O médico e o paciente ficam ligados ao cadastro com o
+mesmo e-mail (João de Oliveira e Lucas Pereira): a ligação é feita ao subir a API e conferida de novo a cada login.
 
 ## Como executar
 
@@ -348,7 +353,7 @@ proj-clinica-healthplanner/
         ├── screens/             ← uma pasta por tela: Login, Menu, Medico (com Valor da
         │                          consulta), Paciente, Consulta, Historico, Pedido,
         │                          Remarcacao, Agenda,
-        │                          Especialidade, Horario, Localizacao, Splash (não usada)
+        │                          Especialidade, Horario, Localizacao, Splash
         ├── services/            ← acesso a dados e recursos nativos (tabela abaixo)
         └── utils/               ← alerta.js (celular e navegador), agenda.js, horarios.js,
                                    datas.js e moeda.js (regras puras, com testes *.test.mjs)
@@ -394,7 +399,7 @@ Declaradas em `front/app.config.js`. Cada uma tem uso real no código:
 | Recurso | Quando é solicitado | Comportamento se negado |
 |---|---|---|
 | Câmera | Ao tocar em adicionar/alterar foto no formulário de médico ou de paciente | Explica a recusa e, se bloqueada, oferece abrir os ajustes; a foto é opcional e o cadastro continua |
-| Biometria | Ao tocar em "Entrar com biometria"; o botão só aparece se houver sessão salva e o aparelho tiver biometria cadastrada | Login por e-mail e senha continua disponível |
+| Biometria | Após o primeiro login por senha, oferece ativar a biometria; depois, o botão aparece ao voltar ao Login se houver sessão salva e biometria cadastrada | Login por e-mail e senha continua disponível |
 | Localização (GPS) | Ao abrir a tela Localização; somente em primeiro plano | Mantém o endereço da clínica na tela; se não puder perguntar de novo, oferece abrir os ajustes |
 | SMS | Não pede permissão: pelo servidor quem envia é a API; pelo app de mensagens, o usuário | Se o gateway falhar, o app oferece o app de mensagens |
 | Mapa | Não pede permissão própria; mostra a posição do usuário só se a localização já foi liberada | O mapa continua mostrando a clínica |
@@ -439,7 +444,7 @@ npm run test:falhas   # só os cenários de falha (testes/falhas-perifericos.tes
 |---|---|
 | `npm run test:e2e` | Teste end-to-end no navegador (Chrome real via `playwright-core`): login; cadastro de médico mostra sucesso e volta para a lista; exclusão de médico pede confirmação e remove; erro ao salvar paciente aparece uma única vez (com falha simulada do servidor); botão Sair encerra a sessão e apaga o token. |
 | `npm test` | Roda `test:unit` e `test:falhas` juntos. **56 de 56.** |
-| `npm run test:falhas` | Cenários de falha dos periféricos e serviços, com dublês de `react-native` e `expo-*` (`testes/dubles.mjs`, carregados por `testes/ganchos-de-modulos.mjs`): câmera com permissão negada (bloqueada ou não), cancelada e quebrada; biometria sem sensor, sem digital, com erro, cancelada (saída por senha) e bloqueada; GPS negado e desligado; notificações bloqueadas, módulo ausente, permissão negada ao agendar, lembrete reagendado após remarcação, apagado após cancelamento e falha ao listar; push indisponível no Expo Go; cofre nativo com erro; API desligada, sem resposta (timeout) e 401; ViaCEP sem resposta, fora do ar, sem token e só HTTPS; SMS com gateway fora do ar (com e sem app de mensagens) e paciente sem telefone. **29 de 29.** |
+| `npm run test:falhas` | Cenários de falha dos periféricos e serviços, com dublês de `react-native` e `expo-*` (`testes/dubles.mjs`, carregados por `testes/ganchos-de-modulos.mjs`): câmera com permissão negada (bloqueada ou não), cancelada e quebrada; biometria sem sensor, sem digital, com erro, cancelada (saída por senha) e bloqueada; GPS negado e desligado; notificações bloqueadas, módulo ausente, permissão negada ao agendar, lembrete reagendado após remarcação, apagado após cancelamento e falha ao listar; push indisponível no Expo Go; cofre nativo com erro; API desligada, sem resposta (timeout) e 401; ViaCEP sem resposta, fora do ar, sem token e só HTTPS; SMS com gateway fora do ar (com e senza app de mensagens) e paciente sem telefone. **29 de 29.** |
 | `npm run test:unit` | Regras puras com `node --test`: validação de horários (formato, fim depois do início, conflito no mesmo dia), montagem da agenda do médico (filtro, ordem, agrupamento por dia, sem canceladas), situação da consulta (inclusive "A remarcar") e separação próximas/histórico, situação do pedido, valores em reais e seletores de data/hora (dias da semana, virada de mês/ano, grade de horários do médico, só atendimento, horários ocupados com e sem id, cancelados e passados). |
 | `./mvnw test` | Sobe a API em porta aleatória com banco em memória. `AuthControllerTest`: login válido/inválido, perfil em minúsculo, 401 sem token, `/perfil` e logout revogando o token. `CrudControllerTest`: CRUD de médico e paciente, campos obrigatórios, conflito de consulta e de horário, consulta no passado, limite de 1 ano, exclusão bloqueada por consulta futura e especialidade duplicada. `PerfisTest`: médico só vê os próprios pacientes e consultas, paciente só as dele, médico e paciente recebem `403` ao alterar, cancelamento fica no histórico e libera o horário, preço definido pelo médico e guardado na consulta, vínculo do login ao cadastro feito no próprio login. `RemarcacaoPedidosTest`: médico só altera os próprios horários, consulta fora do novo horário fica a remarcar, remarcação só dentro do atendimento e só quando pendente; pedido do paciente dentro do atendimento, sem repetir horário, aceito pela recepção (vira consulta) ou recusado com motivo, desistência. `SmsGatewayTest` e `SmsGatewayForaDoArTest`: envio pela recepção aparece na caixa de saída, telefone e mensagem inválidos, só a recepção usa o gateway, gateway fora do ar responde `503` com mensagem. **27 de 27.** |
 
@@ -530,8 +535,8 @@ banco gratuito expira em 30 dias.
 - O paciente não é avisado fora do app quando o pedido é respondido ou a consulta é remarcada:
   ele vê em Minhas consultas. O lembrete local da recepção acompanha a remarcação feita pelo
   médico, mas só quando a lista de Consultas é aberta nesse aparelho (não há tarefa periódica).
-- Os botões de acesso rápido do login entram sem senha nas contas de teste: são **somente para
-  testes** e precisam ser removidos (`CONTAS_TESTE` em `LoginScreen.js`) antes de publicar.
+- Os botões de acesso rápido do login existem apenas no modo de desenvolvimento (`__DEV__`); builds
+  de produção não os exibem. Continuam sendo apenas contas de teste.
 - O login do médico e do paciente é ligado ao cadastro pelo e-mail; não há tela para criar
   novos logins de médico ou paciente.
 - Não implementados: Bluetooth, push, sincronização em segundo plano e multithread.

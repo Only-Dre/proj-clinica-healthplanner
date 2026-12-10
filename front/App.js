@@ -23,6 +23,7 @@ import RemarcacoesScreen from './src/screens/Remarcacao/RemarcacoesScreen';
 import RemarcarConsultaScreen from './src/screens/Remarcacao/RemarcarConsultaScreen';
 import SmsEnviadosScreen from './src/screens/Sms/SmsEnviadosScreen';
 import { cores } from './src/theme';
+import Splash from './src/screens/Splash/Splash';
 
 const Stack = createStackNavigator();
 
@@ -43,7 +44,8 @@ function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <NavigationContainer>
-        <Stack.Navigator initialRouteName="Login" screenOptions={opcoesPadrao}>
+        <Stack.Navigator initialRouteName="Splash" screenOptions={opcoesPadrao}>
+          <Stack.Screen name="Splash" component={Splash} options={{ headerShown: false }} />
           <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Menu" component={MenuScreen} options={{ title: 'HealthPlanner' }} />
 
